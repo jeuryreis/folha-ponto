@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marcação de Ponto</title>
+<meta name="claude:search" content="Aplicativo de celular para marcar hora extra com um botão grande de iniciar e encerrar, relógio no topo e folha do mês. Mostra horas extras, compensação, saldo e o valor em reais, com folgas, feriados e adicional noturno. Gera a folha de ponto em PDF. Visual azul-petróleo com vermelho náutico.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ponto">
+<meta name="theme-color" content="#0b3b4a">
+<link rel="apple-touch-icon" href="icon.png?v=2">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png?v=2">
+<link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE: prático, de bordo, sem enfeite: um relógio de ponto que cabe no bolso
+   IDEA: o diário de bordo / relógio de ponto do convés
+   COLOUR and TYPE: azul-petróleo do mar, branco, vermelho de bandeira náutica; Barlow e Barlow Condensed
+   LAYOUT: relógio e botão no topo; o mês (resumo, valor, dias); ajustes no fim */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fonts/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+--bg:#edf2f4;--card:#fff;--ink:#0b2530;--mute:#5b707a;--line:#dde6ea;--soft:#f4f7f8;--todaybg:#fff3ef;--link:#11566b;
+--sea:#0b3b4a;--sea2:#11566b;--red:#d9412b;--redd:#a83220;--ok:#2f8f6a;
+--sh:0 1px 2px rgba(11,37,48,.06),0 6px 20px rgba(11,37,48,.06);--r:18px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#051820;--card:#0b2630;--ink:#e8f1f3;--mute:#8fa8b1;--line:#173947;--soft:#08202a;--todaybg:#2a1c1b;--link:#8fd0e2;--sea2:#1a6f88;--sh:none}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#051820;--card:#0b2630;--ink:#e8f1f3;--mute:#8fa8b1;--line:#173947;--soft:#08202a;--todaybg:#2a1c1b;--link:#8fd0e2;--sea2:#1a6f88;--sh:none}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,label,summary,input,select{touch-action:manipulation}
+button{cursor:pointer}
+.wrap{max-width:560px;margin:0 auto}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+
+/* topo: relógio e botão */
+.top{position:relative;color:#fff;padding:calc(18px + env(safe-area-inset-top)) max(5vw,18px) 46px;
+  background:radial-gradient(110% 70% at 100% 0,#16627a 0,transparent 60%),radial-gradient(80% 60% at 0 100%,#0e4a5c 0,transparent 70%),var(--sea)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;background:var(--bg);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'%3E%3Cpath d='M0 14 C60 0 120 0 200 12 S340 28 400 10 V28 H0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'%3E%3Cpath d='M0 14 C60 0 120 0 200 12 S340 28 400 10 V28 H0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.date{font-size:16px;opacity:.85}
+.clock{font:700 clamp(72px,24vw,112px)/.95 "Barlow Condensed",sans-serif;letter-spacing:1px;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.who{font-size:15px;opacity:.7;overflow-wrap:anywhere}
+.state{display:inline-flex;align-items:center;gap:8px;margin-top:14px;padding:6px 14px 6px 12px;border-radius:999px;background:rgba(255,255,255,.1);font-size:16px}
+.state b{font:700 20px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.state.on{background:rgba(217,65,43,.92)}
+.dot{width:10px;height:10px;border-radius:50%;background:#8fb3bf;flex:none}
+.state.on .dot{background:#fff;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}50%{box-shadow:0 0 0 7px rgba(255,255,255,0)}}
+.punch{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:16px;border:0;border-radius:20px;padding:20px;min-height:72px;
+  font:700 22px Barlow,sans-serif;color:#fff;background:var(--red);box-shadow:0 6px 0 var(--redd),0 14px 30px rgba(0,0,0,.25);transition:transform .08s,box-shadow .08s}
+.punch .pi{width:18px;height:20px;background:currentColor;clip-path:polygon(0 0,100% 50%,0 100%)}
+.punch.out{background:#fff;color:var(--red);box-shadow:0 6px 0 #9fb8c0,0 14px 30px rgba(0,0,0,.25)}
+.punch.out .pi{width:18px;height:18px;clip-path:inset(0 round 3px)}
+.punch:active{transform:translateY(4px);box-shadow:0 2px 0 var(--redd)}
+.punch.out:active{box-shadow:0 2px 0 #9fb8c0}
+.punch:disabled{opacity:.8}
+.today{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.chip{background:rgba(255,255,255,.12);border-radius:999px;padding:6px 12px;font-size:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip b{font-weight:600}
+.chip.tot{background:rgba(255,255,255,.22)}
+.undo{margin-left:auto;background:none;border:1px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;padding:8px 14px;font:500 15px Barlow,sans-serif;min-height:44px}
+
+/* barra fixa quando o botão grande sai da tela */
+.mini{position:fixed;left:0;right:0;top:0;z-index:20;background:var(--sea);color:#fff;padding:calc(8px + env(safe-area-inset-top)) max(5vw,18px) 8px;
+  transform:translateY(-110%);transition:transform .2s;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.mini.on{transform:none}
+.mini .wrap{display:flex;align-items:center;gap:12px}
+.mclock{font:700 28px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.mstate{flex:1;font-size:15px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mstate b{font-variant-numeric:tabular-nums}
+.mpunch{border:0;border-radius:999px;background:var(--red);color:#fff;font:700 16px Barlow,sans-serif;padding:8px 18px;min-height:44px}
+.mpunch.out{background:#fff;color:var(--red)}
+
+/* mês */
+main{padding:4px max(5vw,16px) calc(40px + env(safe-area-inset-bottom))}
+h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px}
+.mt{text-align:center}
+.hoje{background:none;border:0;color:var(--red);font:600 15px Barlow,sans-serif;text-decoration:underline;min-height:32px;padding:2px 8px}
+.nav{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;box-shadow:var(--sh)}
+.nav svg{width:20px;height:20px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.sum div{background:var(--card);border-radius:16px;padding:12px 14px 10px;box-shadow:var(--sh);border:1px solid var(--line);border-top:4px solid var(--c,var(--line))}
+.sum .s1{--c:var(--red)}.sum .s2{--c:var(--ok)}.sum .s3{--c:var(--sea2)}
+.sum small{display:block;color:var(--mute);font-size:14px;line-height:1.2}
+.sum b{display:block;font:700 30px/1.1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;margin-top:4px}
+.sum b.neg{color:var(--red)}
+
+.val{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;box-shadow:var(--sh)}
+.val small{display:block;color:var(--mute);font-size:15px}
+.val .big{font:700 clamp(40px,12vw,52px)/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ok);margin:2px 0 2px}
+.val .nota{font-size:14px;color:var(--mute)}
+.val .det{margin-top:10px;border-top:1px solid var(--line)}
+.val .det summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:44px;font:600 16px Barlow,sans-serif;color:var(--link);cursor:pointer}
+.val .det summary::-webkit-details-marker{display:none}
+.val .det summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 0 0 4px;transition:transform .2s}
+.val .det[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.val ul{list-style:none;margin:0;padding:0}
+.val li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:16px;font-variant-numeric:tabular-nums}
+.val li span:last-child{white-space:nowrap;font-weight:600}
+.val .ghostl{background:var(--sea2);border:0;color:#fff;font:600 16px Barlow,sans-serif;padding:10px 18px;min-height:44px;border-radius:999px;margin-top:10px}
+
+/* lista dos dias */
+.days{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;background:var(--soft);color:var(--mute);font:600 13px Barlow,sans-serif;letter-spacing:.06em;text-transform:uppercase;border-top:1px solid var(--line)}
+.wk:first-child{border-top:0}
+.wk .tag{text-transform:none;letter-spacing:0}
+.day{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit;min-height:60px}
+.wk+.day{border-top:0}
+.day:active{background:var(--soft)}
+.day.is-folga{background:repeating-linear-gradient(135deg,transparent 0 10px,var(--soft) 10px 20px)}
+.day.is-today{background:var(--todaybg)}
+.day.is-today::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--red)}
+.day.is-fut .dn,.day.is-fut .dt{opacity:.5}
+.dn{font:700 26px/1 "Barlow Condensed",sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.dn small{display:block;font:600 12px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+.day.is-today .dn small{color:var(--red)}
+.dt{font-size:16px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dt.has{color:var(--ink)}
+.tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:10rem}
+.tag{font-size:14px;font-weight:600;border-radius:8px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag.he{background:var(--red);color:#fff}
+.tag.f{background:var(--line);color:var(--ink)}
+.tag.c{background:var(--ok);color:#fff}
+.tag.fe{background:var(--sea2);color:#fff}
+.tag.ft{background:none;color:var(--red);border:1.5px solid var(--red)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:16px;border:0;background:var(--sea2);color:#fff;font:600 18px Barlow,sans-serif;margin-top:16px}
+.btn svg{width:22px;height:22px}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.status{font-size:15px;color:var(--mute);margin-top:10px;text-align:center}
+.status.warn{color:var(--red);font-weight:600}
+
+/* ajustes */
+.sec{font:700 13px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:36px 4px 10px}
+.regra,.dados{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;box-shadow:var(--sh)}
+.regra{padding:10px 16px}
+.regra .sw{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font:600 17px Barlow,sans-serif;text-align:left;padding:4px 0;min-height:52px}
+.regra .sw small{display:block;font:400 15px Barlow,sans-serif;color:var(--mute)}
+.regra .sw span{flex:1}
+.tg{flex:none;width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}
+.sw[aria-checked=true] .tg{background:var(--ok)}
+.sw[aria-checked=true] .tg::after{left:25px}
+.regra .cfg{padding-bottom:10px}
+.regra .cfg[hidden]{display:none}
+.dados{padding:0 16px}
+.dados summary{min-height:60px;display:flex;align-items:center;gap:8px;font:600 17px Barlow,sans-serif;cursor:pointer;list-style:none}
+.dados summary::-webkit-details-marker{display:none}
+.dados summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-left:auto;transition:transform .2s}
+.dados[open] summary::after{transform:rotate(45deg)}
+.dados summary span{font:400 15px Barlow,sans-serif;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dados summary{white-space:nowrap}.dados summary span{flex:1}
+.dados form{padding-bottom:16px}
+.dados .ghost{margin-top:12px}
+label{display:block;font-size:15px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:48px}
+input:focus,select:focus,textarea:focus{border-color:var(--sea2);background:var(--card)}
+textarea{min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.hint{font-size:15px;color:var(--mute);margin-top:6px;line-height:1.4}
+
+/* editor do dia: folha que sobe de baixo no celular */
+dialog{border:0;border-radius:24px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink);max-height:92vh;max-height:92dvh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(4,20,26,.6)}
+.dlg{padding:8px 20px 0}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.dhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dhead small{color:var(--mute);font-size:15px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 44px;gap:8px;margin-top:8px;align-items:center}
+.pair .a{color:var(--mute)}
+.x{height:44px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px}
+.addp{background:none;border:1px dashed var(--line);color:var(--link);border-radius:12px;width:100%;min-height:46px;font:600 16px Barlow,sans-serif;margin-top:8px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.check{display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-size:16px;font-weight:500;border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:50px;background:var(--soft)}
+.check:has(input:checked){border-color:var(--sea2);background:var(--card)}
+.check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--sea2)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.opt{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 16px Barlow,sans-serif}
+.opt[aria-pressed=true]{background:var(--sea2);border-color:var(--sea2);color:#fff}
+#dHint:not(:empty){background:var(--soft);border-radius:12px;padding:10px 12px;color:var(--ink);font-weight:500}
+.dlg .acts{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;background:var(--card);padding:6px 0 calc(16px + env(safe-area-inset-bottom));margin-top:8px}
+@media(max-width:640px){
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0}
+  dialog[open]{animation:sobe .22s ease-out}
+}
+@keyframes sobe{from{transform:translateY(40px);opacity:.4}}
+
+/* três abas: arrasta o dedo para o lado ou toca na barra de baixo */
+html,body{height:100%}
+body{overflow:hidden}
+.pages{display:flex;height:100vh;height:100dvh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.pages::-webkit-scrollbar{display:none}
+.page{position:relative;flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;overscroll-behavior-y:contain;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.pw{max-width:592px;margin:0 auto;padding:4px max(5vw,16px) 0}
+.page.sub .pw{padding-top:calc(80px + env(safe-area-inset-top))}
+.ptitle{font-size:28px;margin:4px 4px 16px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border-top:1px solid var(--line);padding:6px max(2vw,8px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(11,37,48,.08)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--mute);font:600 14px Barlow,sans-serif;min-height:58px;border-radius:14px;max-width:180px;width:100%;justify-self:center}
+.tab .ib{display:grid;place-items:center;width:60px;height:32px;border-radius:999px;transition:background .2s}
+.tab svg{width:24px;height:24px}
+.tab[aria-selected=true]{color:var(--red)}
+.tab[aria-selected=true] .ib{background:var(--todaybg)}
+.dots{display:none}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+.page .btn.ghost[data-go]{margin-top:4px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,10px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:16px;font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:90vw;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{bottom:calc(92px + env(safe-area-inset-bottom))}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:480px){.row4{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:380px){
+  .sum{gap:6px}.sum div{padding:10px 8px 8px}.sum small{font-size:14px;overflow-wrap:anywhere}.sum b{font-size:24px}
+  .day{grid-template-columns:40px minmax(0,1fr) auto;gap:8px;padding:10px}
+  .tags{max-width:8rem}
+  .dlg{padding:8px 14px 0}
+  .undo{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="mini" id="mini" aria-hidden="true"><div class="wrap">
+  <span class="mclock" id="mclock">--:--</span><span class="mstate" id="mstate"></span>
+  <button class="mpunch" id="mpunch" tabindex="-1">Iniciar</button>
+</div></div>
+
+<div class="pages" id="pages">
+<section class="page" id="pg0" role="tabpanel" aria-label="Marcação">
+<header class="top"><div class="wrap">
+  <div class="date" id="date">&nbsp;</div>
+  <div class="clock" id="clock">--:--</div>
+  <div class="who" id="who">Chefe de Convés · Alcacena</div>
+  <div class="state" id="state" role="status"></div>
+  <button class="punch" id="punch"><i class="pi" aria-hidden="true"></i><span id="punchTxt">Iniciar hora extra</span></button>
+  <div class="today" id="today"></div>
+</div></header>
+  <div class="pw">
+<!--previa-->
+    <div class="mhead">
+      <button class="nav" data-nav="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="mt"><h2 class="mtitle">Mês</h2><button class="hoje" hidden>Voltar para o mês atual</button></div>
+      <button class="nav" data-nav="1" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  <div class="sum">
+    <div class="s1"><small>Horas extras</small><b id="sHe">0:00</b></div>
+    <div class="s2"><small>Compensação</small><b id="sCo">0:00</b></div>
+    <div class="s3"><small>Saldo</small><b id="sSa">0:00</b></div>
+  </div>
+    <div class="val" id="val"></div>
+    <button class="btn ghost" type="button" data-go="1">Ver os dias do mês</button>
+  </div>
+</section>
+
+<section class="page sub" id="pg1" role="tabpanel" aria-label="Dias">
+  <div class="pw">
+    <div class="mhead">
+      <button class="nav" data-nav="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="mt"><h2 class="mtitle">Mês</h2><button class="hoje" hidden>Voltar para o mês atual</button></div>
+      <button class="nav" data-nav="1" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="days" id="days"></div>
+    <button class="btn" id="pdf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Baixar folha do mês em PDF</button>
+  </div>
+</section>
+
+<section class="page sub" id="pg2" role="tabpanel" aria-label="Ajustes">
+  <div class="pw">
+    <h2 class="ptitle">Ajustes</h2>
+  <div class="regra">
+    <button type="button" class="sw" id="r2" role="switch" aria-checked="false"><span>Regra nova: 2 folgas por semana<small id="r2sub">Desligada · vale 1 folga por semana</small></span><i class="tg"></i></button>
+    <div class="cfg" id="r2cfg" hidden>
+      <div class="row2">
+        <div><label for="fFolga2">2ª folga fixa</label>
+          <select id="fFolga2"><option value="-1">Varia (marco no dia)</option><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select></div>
+        <div><label for="fR2Ini">Vale a partir de</label><input type="date" id="fR2Ini"></div>
+      </div>
+      <div class="hint">Cada folga que faltar na semana (segunda a domingo) conta como folga trabalhada, paga com o percentual de folga. Se a 2ª folga muda de dia, marque "Dia de folga" no dia em que tirar.</div>
+    </div>
+  </div>
+  <details class="dados" id="dados">
+    <summary>Meus dados na folha <span id="dResumo"></span></summary>
+    <form id="form">
+      <label for="fNome">Nome</label><input id="fNome" autocomplete="name">
+      <div class="row2">
+        <div><label for="fCpf">CPF</label><input id="fCpf" inputmode="numeric"></div>
+        <div><label for="fCtps">CTPS</label><input id="fCtps"></div>
+      </div>
+      <label for="fCargo">Cargo</label><input id="fCargo">
+      <div class="row2">
+        <div><label for="fEmp">Empregador</label><input id="fEmp"></div>
+        <div><label for="fCnpj">CNPJ</label><input id="fCnpj" inputmode="numeric"></div>
+      </div>
+      <div class="row2">
+        <div><label for="fFolga">Folga fixa</label>
+          <select id="fFolga"><option value="-1">Nenhuma</option><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select></div>
+        <div><label for="fJor">Jornada do dia</label><input id="fJor" inputmode="numeric" placeholder="8:00"></div>
+      </div>
+      <div class="hint">Semana de segunda a domingo sem as folgas da regra (1, ou 2 com a regra nova ligada) conta como folga trabalhada: uma jornada paga com o percentual de folga (100%). Isso aparece só aqui no app, não na folha em PDF.</div>
+      <div class="row2">
+        <div><label for="fSal">Salário bruto (R$)</label><input id="fSal" inputmode="decimal" placeholder="2.200,00"></div>
+        <div><label for="fDiv">Horas por mês</label><input id="fDiv" inputmode="numeric" placeholder="220"></div>
+      </div>
+      <div class="hint">44 horas por semana = divisor 220. Valor da hora = salário ÷ 220.</div>
+      <div class="row4">
+        <div><label for="pHe">Extra dia útil %</label><input id="pHe" inputmode="numeric"></div>
+        <div><label for="pSab">Extra sábado %</label><input id="pSab" inputmode="numeric"></div>
+        <div><label for="pDob">Folga/feriado %</label><input id="pDob" inputmode="numeric"></div>
+        <div><label for="pNot">Noturno %</label><input id="pNot" inputmode="numeric"></div>
+      </div>
+      <div class="hint">Mínimos da CLT: 50% no dia útil e no sábado, 100% em folga e feriado, e 20% de adicional noturno entre 22h e 5h, com a hora de 52min30. Se a convenção do sindicato pagar mais, mude aqui.</div>
+      <button class="btn" type="submit">Salvar dados</button>
+    </form>
+  </details>
+  <details class="dados">
+    <summary>Backup das marcações</summary>
+    <p class="hint">As marcações ficam guardadas só neste iPhone. Salve um backup no app Arquivos ou mande para o seu WhatsApp de vez em quando. Se trocar de celular, é só restaurar.</p>
+    <button class="btn" type="button" id="bkSave">Salvar backup</button>
+    <label class="btn ghost" style="color:var(--ink);margin:12px 0 16px">Restaurar backup<input type="file" id="bkLoad" accept=".json,application/json" hidden></label>
+  </details>
+    <div class="status" id="status">Carregando…</div>
+  </div>
+</section>
+</div>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="Telas">
+  <button class="tab" role="tab" aria-selected="true" aria-controls="pg0"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></span>Marcação</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg1" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg></span>Dias</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg2" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></span>Ajustes</button>
+</nav>
+
+<dialog id="dlg"><form class="dlg" id="dform" method="dialog">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2 id="dTitle">Dia</h2><small id="dSub"></small></div>
+  <label>Hora extra (início e fim)</label>
+  <div id="pairs"></div>
+  <button type="button" class="addp" id="addPair">+ Adicionar outra hora extra</button>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="dFolga"> Dia de folga</label>
+    <label class="check"><input type="checkbox" id="dFer"> Feriado</label>
+  </div>
+  <label for="dCo">Compensação</label><input id="dCo" placeholder="0:00">
+  <div class="hint" id="dHint"></div>
+  <label for="dJu">Justificativa</label>
+  <div class="opts" id="opts"></div>
+  <textarea id="dJu" maxlength="120" placeholder="Toque nas opções acima ou escreva"></textarea>
+  <div class="acts"><button type="button" class="btn ghost" id="dCancel">Cancelar</button><button type="submit" class="btn" id="dSave">Salvar</button></div>
+</form></dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const mkey=(y,m)=>y+'-'+pad(m+1);
+const toMin=s=>{if(!s)return null;const m=String(s).trim().match(/^(-?)(\d{1,3})(?:[:h](\d{1,2}))?$/);if(!m)return null;const v=(+m[2])*60+(+(m[3]||0));return m[1]?-v:v};
+const fmt=v=>{const s=v<0?'-':'';v=Math.abs(Math.round(v));return s+Math.floor(v/60)+':'+pad(v%60)};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const DEF={nome:'',cpf:'',ctps:'',cargo:'Chefe de Convés',emp:'Alcacena',cnpj:'39.341.127/0001-00',jornada:'08:00',folga:2,horarios:true,modo:'extra',salario:'',divisor:220,pHe:50,pSab:50,pDob:100,pNoturno:20,regra2:false,folga2:-1,regra2Ini:''};
+let perfil=Object.assign({},DEF);
+const meses={};           // 'YYYY-MM' -> {dias:{'D':{p:[],he,co,ju,f}}}
+
+const now0=new Date();let vy=now0.getFullYear(),vm=now0.getMonth();
+
+function lsGet(k){try{return JSON.parse(localStorage.getItem('ponto.'+k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem('ponto.'+k,JSON.stringify(v))}catch(e){}}
+function mes(k){if(!meses[k])meses[k]=lsGet('m.'+k)||{dias:{}};return meses[k]}
+function dia(d){const m=mes(mkey(d.getFullYear(),d.getMonth()));const k=String(d.getDate());return m.dias[k]||(m.dias[k]={p:[]})}
+function regra2Em(dt){return !!perfil.regra2&&(!perfil.regra2Ini||ymd(dt)>=perfil.regra2Ini)}
+function folgaPadrao(y,m,d){const dt=new Date(y,m,d),w=dt.getDay();if(+perfil.folga===w)return true;return regra2Em(dt)&&+perfil.folga2>=0&&+perfil.folga2===w}
+function isFolga(y,m,d,o){if(o&&o.f!=null)return !!o.f;return folgaPadrao(y,m,d)}
+function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const FIXOS=['1-1','4-21','5-1','9-7','10-12','11-2','11-15','11-20','12-25'];
+function ferNac(y,m,d){if(FIXOS.includes((m+1)+'-'+d))return true;const p=pascoa(y);p.setDate(p.getDate()-2);return p.getMonth()===m&&p.getDate()===d}
+function isFer(y,m,d,o){if(o&&o.fe!=null)return !!o.fe;return ferNac(y,m,d)}
+const num=(v,def)=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:def};
+function money(v){let s=String(v||'').trim().replace(/[R$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(!/\.\d{1,2}$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:0}
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function horaBase(){const s=money(perfil.salario),dv=num(perfil.divisor,220)||220;return s?s/dv:0}
+// separa minutos diurnos e noturnos (22h–5h; se cobriu a noite inteira, o que passa das 5h continua noturno)
+function calc(y,m,d,o){const r={D:0,N:0,pct:0,val:0,vn:0};if(toMin(o.co))return r;
+  const p=o.p||[],dob=isFolga(y,m,d,o)||isFer(y,m,d,o),sab=new Date(y,m,d).getDay()===6;
+  r.pct=dob?num(perfil.pDob,100):sab?num(perfil.pSab,50):num(perfil.pHe,50);
+  for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;
+    let full=false;for(let t=a;t<b;t++){const h=t%1440,noite=h>=1320||h<300;if(h===1320&&t+420<=b)full=true;if(noite||(full&&h>=300&&h<1320&&t>=1440))r.N++;else r.D++}}
+  const hb=horaBase(),f=1+r.pct/100;const pn=num(perfil.pNoturno,20)/100;r.vn=r.N/52.5*hb*pn*f;r.val=r.D/60*hb*f+r.N/52.5*hb*(1+pn)*f;return r}
+function worked(o){let t=0;const p=o.p||[];for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;t+=b-a}return t}
+function heOf(y,m,d,o){return toMin(o.co)?0:worked(o)}
+
+// semanas (segunda a domingo) já terminadas, sem nenhum dia de folga: folga trabalhada.
+// A semana entra no mês do domingo. Só conta se houver alguma marcação na semana.
+function semFolga(y,m){const n=new Date(y,m+1,0).getDate(),hoje=ymd(new Date()),r=[];
+  for(let d=1;d<=n;d++){const fim=new Date(y,m,d);if(fim.getDay()!==0)continue;if(ymd(fim)>hoje)break;
+    let folgas=0,uso=false;const need=regra2Em(new Date(y,m,d-6))?2:1;
+    for(let i=6;i>=0;i--){const x=new Date(y,m,d-i),xy=x.getFullYear(),xm=x.getMonth(),xd=x.getDate(),o=mes(mkey(xy,xm)).dias[xd]||{p:[]};
+      if(isFolga(xy,xm,xd,o))folgas++;if((o.p&&o.p.length)||o.co||o.ju||o.f!=null)uso=true}
+    if(folgas<need&&uso)r.push({d:d,n:need-folgas})}
+  return r}
+const sfTot=sf=>sf.reduce((a,x)=>a+x.n,0);
+const sfTxt=n=>n+(n>1?' folgas trabalhadas':' folga trabalhada');
+function jornadaMin(){const v=toMin(perfil.jornada);return v>0?v:480}
+
+function saveMes(k){lsSet('m.'+k,meses[k])}
+function savePerfil(){lsSet('perfil',perfil)}
+function status(){const b=lsGet('bk'),e=$('status');
+  if(!b){e.textContent='Tudo fica salvo neste iPhone. Faça um backup de vez em quando.';e.classList.remove('warn');return}
+  const dias=Math.floor((Date.now()-new Date(b+'T12:00').getTime())/864e5);
+  e.textContent='Último backup: '+b.split('-').reverse().join('/')+(dias>30?' · faça um novo backup':'');e.classList.toggle('warn',dias>30)}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+
+let diaVisto=ymd(new Date());
+function tick(){const d=new Date();$('clock').textContent=$('mclock').textContent=pad(d.getHours())+':'+pad(d.getMinutes());{const t=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});$('date').textContent=t[0].toUpperCase()+t.slice(1)}
+  if(ymd(d)!==diaVisto){diaVisto=ymd(d);renderAll();return}
+  const r=$('run'),r2=$('mrun');if(r||r2){const t=fmt(emCurso());if(r)r.textContent=t;if(r2)r2.textContent=t}}
+// minutos desde a última entrada sem saída
+function emCurso(){const d=openDay(),o=dia(d);if(o.p.length%2===0)return 0;const a=toMin(o.p[o.p.length-1]);const ini=new Date(d.getFullYear(),d.getMonth(),d.getDate(),Math.floor(a/60),a%60);return Math.max(0,Math.floor((Date.now()-ini)/6e4))}
+
+function openDay(){ // dia com entrada sem saída: hoje ou ontem
+  const t=new Date(),y=new Date(t);y.setDate(t.getDate()-1);
+  const ot=dia(t);if(ot.p.length%2)return t;
+  const oy=dia(y);if(!ot.p.length&&oy.p.length%2)return y;
+  return t}
+function renderTop(){
+  const d=openDay(),o=dia(d),open=o.p.length%2===1,ontem=ymd(d)!==ymd(new Date());
+  $('punchTxt').textContent=open?'Encerrar hora extra':'Iniciar hora extra';$('punch').classList.toggle('out',open);
+  $('mpunch').textContent=open?'Encerrar':'Iniciar';$('mpunch').classList.toggle('out',open);
+  const st=$('state');st.classList.toggle('on',open);
+  st.innerHTML=open?'<span class="dot"></span>Em hora extra'+(ontem?' desde ontem':'')+' <b id="run">'+fmt(emCurso())+'</b>':'<span class="dot"></span>Fora de hora extra';
+  $('mstate').innerHTML=open?'Em hora extra · <b id="mrun">'+fmt(emCurso())+'</b>':'Fora de hora extra';
+  const src=open?o:dia(new Date()),p=src.p;let h='';
+  for(let i=0;i<p.length;i+=2)h+='<span class="chip"><b>'+esc(p[i])+'</b> – '+(p[i+1]?'<b>'+esc(p[i+1])+'</b>':'agora')+'</span>';
+  const w=worked(src);if(w)h+='<span class="chip tot">'+(open?'Já feito ':'Hoje ')+'<b>'+fmt(w)+'</b></span>';
+  if(p.length)h+='<button class="undo" id="undo">Desfazer última</button>';
+  $('today').innerHTML=h;
+  const u=$('undo');if(u)u.onclick=()=>{src.p.pop();saveMes(mkey(d.getFullYear(),d.getMonth()));renderAll();toast('Última marcação desfeita')};
+  $('who').textContent=[perfil.nome,perfil.cargo,perfil.emp].filter(Boolean).join(' · ');
+}
+function renderMonth(){
+  document.querySelectorAll('.mtitle').forEach(e=>e.textContent=MESES[vm][0].toUpperCase()+MESES[vm].slice(1)+' '+vy);
+  {const t=new Date(),eh=t.getFullYear()===vy&&t.getMonth()===vm;document.querySelectorAll('.hoje').forEach(b=>b.hidden=eh)}
+  const m=mes(mkey(vy,vm)),n=new Date(vy,vm+1,0).getDate(),hoje=ymd(new Date());
+  let sh=0,sc=0,h='',grp={},nt=0,ntv=0,tv=0;
+  const sf=semFolga(vy,vm),pD=num(perfil.pDob,100),pH=num(perfil.pHe,50);
+  for(let d=1;d<=n;d++){
+    const dt=new Date(vy,vm,d),wd=dt.getDay(),key=ymd(dt);
+    if(d===1||wd===1){const fim=Math.min(n,d+(7-wd)%7),w=sf.find(x=>x.d===fim);
+      h+='<div class="wk"><span>'+(fim===d?'Dia '+d:d+' a '+fim)+' de '+MESES[vm].slice(0,3)+'</span>'+(w?'<span class="tag ft">'+sfTxt(w.n)+' · '+pD+'%</span>':'')+'</div>'}
+    const o=m.dias[d]||{p:[]},f=isFolga(vy,vm,d,o),fe=isFer(vy,vm,d,o),he=heOf(vy,vm,d,o),co=toMin(o.co)||0;sh+=he;sc+=co;
+    const c=calc(vy,vm,d,o);if(he){const g=grp[c.pct]||(grp[c.pct]={min:0,val:0});g.min+=c.D+c.N;g.val+=c.val-c.vn;nt+=c.N;ntv+=c.vn;tv+=c.val}
+    const ps=o.p||[];let txt=[];for(let i=0;i<ps.length;i+=2)txt.push(ps[i]+'–'+(ps[i+1]||'…'));
+    const line=(txt.join(', ')+(o.ju?(txt.length?' · ':'')+o.ju:''))||'';
+    let tags='';if(fe)tags+='<span class="tag fe">Feriado</span>';if(f)tags+='<span class="tag f">Folga</span>';
+    if(he)tags+='<span class="tag he">+'+fmt(he)+(c.pct!==pH?' · '+c.pct+'%':'')+'</span>';if(co)tags+='<span class="tag c">C '+fmt(co)+'</span>';
+    const cls=(key===hoje?' is-today':'')+(f||fe?' is-folga':'')+(key>hoje?' is-fut':'');
+    h+='<button class="day'+cls+'" data-d="'+d+'" aria-label="'+d+' de '+MESES[vm]+'"><span class="dn">'+d+'<small>'+SEM[wd]+'</small></span><span class="dt'+(line?' has':'')+'">'+esc(line||(key>hoje||f||fe?'':'Sem marcação'))+'</span><span class="tags">'+tags+'</span></button>';
+  }
+  $('days').innerHTML=h;$('sHe').textContent=fmt(sh);$('sCo').textContent=fmt(sc);$('sSa').textContent=fmt(sh-sc);$('sSa').classList.toggle('neg',sh-sc<0);
+  const hb=horaBase(),v=$('val');
+  if(!hb){v.innerHTML='<small>Valor das horas extras</small><div>Coloque seu salário bruto para ver quanto vale cada hora.</div>'+(sf.length?'<div class="nota">'+sfTxt(sfTot(sf))+' neste mês, pagas a '+pD+'%.</div>':'')+'<button class="ghostl" id="goSal">Informar salário</button>';
+    $('goSal').onclick=()=>{$('dados').open=true;irPara(2,true);setTimeout(()=>{$('fSal').scrollIntoView({block:'center'});$('fSal').focus({preventScroll:true})},450)};return}
+  const rows=Object.keys(grp).sort((a,b)=>a-b).map(k=>'<li><span>Horas '+k+'% · '+fmt(grp[k].min)+'</span><span>'+brl(grp[k].val)+'</span></li>').join('');
+  let rest=0;for(let d=1;d<=n;d++){if(new Date(vy,vm,d).getDay()===0||isFer(vy,vm,d,m.dias[d]))rest++}
+  const dsr=tv*rest/(n-rest);
+  const ftm=sfTot(sf)*jornadaMin(),ftv=ftm/60*hb*(1+pD/100);
+  v.innerHTML='<small>Valor bruto das horas extras do mês</small><div class="big">'+brl(tv+dsr+ftv)+'</div><div class="nota">Com DSR'+(sf.length?' e folga trabalhada':'')+', antes de INSS e IR, do mesmo jeito do holerite.</div>'+
+    '<details class="det"'+(valAberto?' open':'')+'><summary>Ver cálculo</summary><ul>'+(rows||(sf.length?'':'<li><span>Nenhuma hora extra ainda</span><span></span></li>'))+
+    (sf.length?'<li><span>Folga trabalhada '+pD+'% · '+sfTxt(sfTot(sf))+' · '+fmt(ftm)+'</span><span>'+brl(ftv)+'</span></li>':'')+
+    (nt?'<li><span>Horas noturnas '+num(perfil.pNoturno,20)+'% · '+fmt(nt)+'</span><span>'+brl(ntv)+'</span></li>':'')+
+    (tv?'<li><span>Reflexo no DSR ('+rest+' domingos e feriados ÷ '+(n-rest)+' dias úteis)</span><span>'+brl(dsr)+'</span></li>':'')+
+    '<li><span>Hora normal (salário ÷ '+(num(perfil.divisor,220)||220)+')</span><span>'+brl(hb)+'</span></li></ul>'+
+    (sc?'<div class="hint">Horas compensadas com folga não entram no valor.</div>':'')+'</details>';
+  v.querySelector('.det').ontoggle=e=>{valAberto=e.target.open};
+}
+let valAberto=false;
+function renderForm(){$('fNome').value=perfil.nome;$('fCpf').value=perfil.cpf;$('fCtps').value=perfil.ctps;$('fCargo').value=perfil.cargo;$('fEmp').value=perfil.emp;$('fCnpj').value=perfil.cnpj;$('fFolga').value=String(perfil.folga);$('fJor').value=fmt(jornadaMin());$('fSal').value=perfil.salario||'';$('fDiv').value=perfil.divisor;$('pHe').value=perfil.pHe;$('pSab').value=perfil.pSab;$('pDob').value=perfil.pDob;$('pNot').value=perfil.pNoturno;$('dResumo').textContent=perfil.nome?'· '+perfil.nome:'· preencher nome, CPF e CTPS'}
+function segDaSemana(){const t=new Date();t.setDate(t.getDate()-((t.getDay()+6)%7));return ymd(t)}
+function renderRegra(){const on=!!perfil.regra2;$('r2').setAttribute('aria-checked',on);$('r2cfg').hidden=!on;
+  $('fFolga2').value=String(perfil.folga2);$('fR2Ini').value=perfil.regra2Ini||'';
+  const dd=perfil.regra2Ini?perfil.regra2Ini.split('-').reverse().join('/'):'';
+  $('r2sub').textContent=on?'Ligada'+(dd?' desde '+dd:'')+' · 2 folgas por semana':'Desligada · vale 1 folga por semana'}
+function renderAll(){renderRegra();renderTop();renderMonth()}
+
+$('punch').onclick=()=>{
+  const b=$('punch');if(b.disabled)return;b.disabled=true;setTimeout(()=>b.disabled=false,3000); // evita marcar duas vezes sem querer
+  const d=openDay(),o=dia(d),t=new Date(),hm=pad(t.getHours())+':'+pad(t.getMinutes());
+  o.p.push(hm);saveMes(mkey(d.getFullYear(),d.getMonth()));
+  if(d.getFullYear()!==vy||d.getMonth()!==vm){vy=d.getFullYear();vm=d.getMonth()}
+  renderAll();toast((o.p.length%2?'Hora extra iniciada':'Hora extra encerrada')+' às '+hm);
+};
+$('r2').onclick=()=>{perfil.regra2=!perfil.regra2;if(perfil.regra2&&!perfil.regra2Ini)perfil.regra2Ini=segDaSemana();savePerfil();renderAll();toast(perfil.regra2?'Regra de 2 folgas ligada':'Regra de 2 folgas desligada')};
+$('fFolga2').onchange=()=>{perfil.folga2=+$('fFolga2').value;savePerfil();renderAll();toast('2ª folga salva')};
+$('fR2Ini').onchange=()=>{perfil.regra2Ini=$('fR2Ini').value;savePerfil();renderAll();toast('Data salva')};
+document.querySelectorAll('.hoje').forEach(b=>b.onclick=()=>{const t=new Date();vy=t.getFullYear();vm=t.getMonth();renderMonth();hojeVisto=false;if(atual===1)rolarHoje()});
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{vm+=+b.dataset.nav;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}renderMonth();$('pg1').scrollTop=0});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>irPara(+b.dataset.go,true));
+
+// abas
+const pages=$('pages'),tabs=[...document.querySelectorAll('.tab')],calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let atual=0,hojeVisto=false;
+function irPara(i,suave){i=Math.max(0,Math.min(2,i));pages.scrollTo({left:i*pages.clientWidth,behavior:suave&&!calmo?'smooth':'auto'})}
+function marcarAba(i){atual=i;tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1});if(i===1)rolarHoje()}
+// na primeira vez que abre os dias, mostra o dia de hoje no meio da tela
+function rolarHoje(){if(hojeVisto)return;const e=$('days').querySelector('.is-today');if(!e)return;hojeVisto=true;const p=$('pg1');p.scrollTop=Math.max(0,e.offsetTop-p.clientHeight/2+e.offsetHeight/2)}
+tabs.forEach((t,i)=>t.onclick=()=>irPara(i,true));
+$('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const i=Math.max(0,Math.min(2,atual+d));irPara(i,true);tabs[i].focus()};
+pages.addEventListener('scroll',()=>{const i=Math.round(pages.scrollLeft/pages.clientWidth);if(i!==atual)marcarAba(i)},{passive:true});
+addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
+$('form').onsubmit=e=>{e.preventDefault();
+  Object.assign(perfil,{nome:$('fNome').value.trim(),cpf:$('fCpf').value.trim(),ctps:$('fCtps').value.trim(),cargo:$('fCargo').value.trim(),emp:$('fEmp').value.trim(),cnpj:$('fCnpj').value.trim(),folga:+$('fFolga').value,jornada:toMin($('fJor').value)>0?fmt(toMin($('fJor').value)):'8:00',salario:$('fSal').value.trim(),divisor:num($('fDiv').value,220)||220,pHe:num($('pHe').value,50),pSab:num($('pSab').value,50),pDob:num($('pDob').value,100),pNoturno:num($('pNot').value,20)});
+  savePerfil();renderAll();renderForm();$('dados').open=false;toast('Dados salvos')};
+
+// editor do dia
+let cur=null;
+function pairRow(a,b){const r=document.createElement('div');r.className='pair';r.innerHTML='<input type="time" aria-label="Início"><span class="a">até</span><input type="time" aria-label="Fim"><button type="button" class="x" aria-label="Remover">×</button>';const i=r.querySelectorAll('input');i[0].value=a||'';i[1].value=b||'';r.querySelector('.x').onclick=()=>{r.remove();hint()};i[0].oninput=i[1].oninput=hint;return r}
+// lê os pares início/fim; só o último pode ficar sem fim (hora extra ainda aberta)
+function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelectorAll('.pair')].map(r=>[...r.querySelectorAll('input')].map(i=>i.value)).filter(x=>x[0]||x[1]);
+  rows.forEach((x,k)=>{if(!x[0]){erro='Falta o início de uma hora extra';return}
+    if(!x[1]&&k<rows.length-1){erro='Falta o fim de uma hora extra';return}
+    p.push(x[0]);if(x[1])p.push(x[1])});
+  readPairs.erro=erro;return p}
+function hint(){if(!cur)return;const o={p:readPairs(),f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
+  const c=calc(vy,vm,cur,o),hb=horaBase();$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?' · '+brl(c.val):''))}
+$('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;cur=+b.dataset.d;const o=mes(mkey(vy,vm)).dias[cur]||{p:[]};
+  $('dTitle').textContent=cur+' de '+MESES[vm];$('dSub').textContent=new Date(vy,vm,cur).toLocaleDateString('pt-BR',{weekday:'long'});
+  const box=$('pairs');box.innerHTML='';const p=o.p||[];for(let i=0;i<p.length;i+=2)box.appendChild(pairRow(p[i],p[i+1]));if(!p.length)box.appendChild(pairRow());
+  $('dFolga').checked=isFolga(vy,vm,cur,o);$('dFer').checked=isFer(vy,vm,cur,o);$('dCo').value=o.co||'';$('dJu').value=o.ju||'';syncOpts();hint();
+  try{$('dlg').showModal()}catch(err){$('dlg').setAttribute('open','')}
+  $('dlg').scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}; // não abre o teclado sozinho
+const OPTS=[{t:'Viagem'},{t:'Família a bordo'},{t:'Casa da Baleia'},{t:'Folga',folga:1},{t:'4 horas compensadas',co:'4:00'},{t:'8 horas compensadas',co:'8:00'}];
+const parts=()=>$('dJu').value.split(/\s*[·,;]\s*/).map(s=>s.trim()).filter(Boolean);
+function syncOpts(){const p=parts().map(s=>s.toLowerCase());$('opts').querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',p.includes(b.dataset.t.toLowerCase())))}
+$('opts').innerHTML=OPTS.map((o,i)=>'<button type="button" class="opt" aria-pressed="false" data-i="'+i+'" data-t="'+esc(o.t)+'">'+esc(o.t)+'</button>').join('');
+$('opts').onclick=e=>{const b=e.target.closest('.opt');if(!b)return;const o=OPTS[+b.dataset.i];let p=parts();const has=p.some(s=>s.toLowerCase()===o.t.toLowerCase());
+  if(has)p=p.filter(s=>s.toLowerCase()!==o.t.toLowerCase());else{if(o.co)p=p.filter(s=>!/horas compensadas/i.test(s));p.push(o.t)}
+  $('dJu').value=p.join(' · ');
+  if(o.co){$('dCo').value=has?'':o.co}
+  if(o.folga){$('dFolga').checked=!has;hint()}
+  syncOpts()};
+$('dJu').oninput=syncOpts;
+$('addPair').onclick=()=>$('pairs').appendChild(pairRow());
+$('dFolga').onchange=hint;$('dFer').onchange=hint;$('dCo').oninput=hint;
+$('dCancel').onclick=()=>$('dlg').close();
+$('dform').onsubmit=e=>{e.preventDefault();const k=mkey(vy,vm),m=mes(k);
+  const co=$('dCo').value.trim();
+  if(co&&!(toMin(co)>=0)){toast('Use horas no formato 2:30');return}
+  const ps=readPairs();if(readPairs.erro){toast(readPairs.erro);return}
+  const f=$('dFolga').checked,o={p:ps,co:co,ju:$('dJu').value.trim()};
+  if(f!==folgaPadrao(vy,vm,cur))o.f=f;
+  const fe=$('dFer').checked;if(fe!==ferNac(vy,vm,cur))o.fe=fe;
+  m.dias[cur]=o;saveMes(k);$('dlg').close();renderAll();toast('Dia '+cur+' salvo')};
+
+// PDF igual à folha em papel
+function pdf(){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  const doc=new J({unit:'mm',format:'a4'}),L=20,R=190,mid=L+(R-L)*.52,pt=.3528;
+  doc.setLineWidth(.28);
+  doc.setFont('helvetica','bold');doc.setFontSize(13);
+  doc.text('Folha de Ponto – Período (mês/ano):  '+pad(vm+1)+' / '+vy,105,28,{align:'center'});
+  const box=(top,title,rows)=>{const rh=12*pt;doc.rect(L,top,R-L,rh);doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(title,L+1,top+rh-1.2);let y=top+rh;doc.setFont('times','normal');doc.setFontSize(10);
+    rows.forEach(r=>{doc.rect(L,y,R-L,rh);doc.line(mid,y,mid,y+rh);doc.text(r[0],L+1,y+rh-1.1);doc.text(r[1],mid+1,y+rh-1.1);y+=rh});return y};
+  let y=box(38,'Empregador(a)',[['Nome: '+perfil.emp,'CNPJ: '+perfil.cnpj]]);
+  y=box(y+9,'Empregado(a)',[['Nome: '+perfil.nome,'CPF: '+perfil.cpf],['Cargo: '+perfil.cargo,'CTPS: '+perfil.ctps]]);
+  const top=y+9,cols=[L,L+15,L+58,L+121,R],rh=15*pt,n=new Date(vy,vm+1,0).getDate(),bottom=top+rh*32;
+  doc.rect(L,top,R-L,rh*32);cols.slice(1,-1).forEach(x=>doc.line(x,top,x,bottom));for(let i=1;i<32;i++)doc.line(L,top+i*rh,R,top+i*rh);
+  doc.setFontSize(10);const by=i=>top+(i+1)*rh-1.6;
+  doc.text('Dia',(cols[0]+cols[1])/2,by(0),{align:'center'});doc.text('Hora Extra',cols[1]+1.4,by(0));doc.text('Compensação',(cols[2]+cols[3])/2,by(0),{align:'center'});doc.text('Justificativa',(cols[3]+cols[4])/2,by(0),{align:'center'});
+  const m=mes(mkey(vy,vm));
+  for(let d=1;d<=31;d++){doc.setFontSize(10);doc.text(String(d),(cols[0]+cols[1])/2,by(d),{align:'center'});if(d>n)continue;
+    const o=m.dias[d]||{p:[]},he=heOf(vy,vm,d,o),co=toMin(o.co);
+    const fit=(txt,x,w)=>{let fs=10;doc.setFontSize(fs);while(doc.getTextWidth(txt)>w&&fs>6.5){fs-=.5;doc.setFontSize(fs)}let s=txt;while(doc.getTextWidth(s)>w&&s.length>3)s=s.slice(0,-2);if(s!==txt)s=s.slice(0,-1)+'…';doc.text(s,x,by(d))};
+    const ps=o.p||[];
+    if(ps.length&&!co){let t=[];for(let i=0;i<ps.length;i+=2)t.push(ps[i]+' às '+(ps[i+1]||''));fit(t.join(', '),cols[1]+1.4,cols[2]-cols[1]-2.4)}
+    if(co){const ct=co===240?'8:00 às 12:00':co===480?'8:00 às 12:00, 13:00 às 17:00':fmt(co);fit(ct,cols[2]+1.4,cols[3]-cols[2]-2.4)}
+    let j=o.ju||'';if(!j&&isFer(vy,vm,d,o))j='Feriado';if(!j&&isFolga(vy,vm,d,o))j='Folga';
+    if(j)fit(j,cols[3]+1.2,cols[4]-cols[3]-2.4)}
+  const sy=bottom+20;doc.line(L,sy,L+65,sy);doc.line(R-70,sy,R-5,sy);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Assinatura Empregado',L,sy+4.6);doc.text('Assinatura Comandante',R-70,sy+4.6);
+  return doc.output('arraybuffer')}
+let dlNs=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dlNs=n}).catch(()=>{})}catch(e){}
+function baixar(data,nome,tipo){
+  if(dlNs){dlNs.save({filename:nome,data:new Blob([data],{type:tipo})}).then(()=>toast('Arquivo salvo')).catch(e=>{if(!e||e.code!=='declined')toast('Não consegui salvar o arquivo aqui')});return}
+  const f=new File([data],nome,{type:tipo});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+$('pdf').onclick=()=>{const data=pdf();if(!data){toast('Gerador de PDF ainda carregando, tente de novo');return}
+  baixar(data,'Folha de Ponto - '+MESES[vm]+' '+vy+'.pdf','application/pdf')};
+$('bkSave').onclick=()=>{const all={perfil:perfil,meses:{}};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.indexOf('ponto.m.')===0)all.meses[k.slice(8)]=JSON.parse(localStorage.getItem(k))}}catch(e){}
+  Object.keys(meses).forEach(k=>all.meses[k]=meses[k]);
+  baixar(JSON.stringify(all),'Backup Ponto '+ymd(new Date())+'.json','application/json');lsSet('bk',ymd(new Date()));status()};
+const lerTexto=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
+$('bkLoad').onchange=e=>{const f=e.target.files[0];if(!f)return;lerTexto(f).then(t=>{const all=JSON.parse(t);if(!all||!all.meses)throw 0;
+  if(all.perfil){perfil=Object.assign({},DEF,all.perfil);savePerfil()}
+  Object.keys(all.meses).forEach(k=>{meses[k]=all.meses[k];if(!meses[k].dias)meses[k].dias={};saveMes(k)});
+  renderForm();renderAll();status();toast('Backup restaurado')}).catch(()=>toast('Arquivo de backup inválido'));e.target.value=''};
+
+function loadMes(k){}
+function boot(){
+  const p=lsGet('perfil');if(p)perfil=Object.assign({},DEF,p);
+  renderForm();tick();setInterval(tick,5000);renderAll();status();
+  $('mpunch').onclick=()=>$('punch').click();
+  if('IntersectionObserver' in window)new IntersectionObserver(es=>{const on=!es[0].isIntersecting;$('mini').classList.toggle('on',on);$('mini').setAttribute('aria-hidden',!on);$('mpunch').tabIndex=on?0:-1}).observe($('punch'));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();renderTop()}});
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
+boot();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const sc=document.createElement('script');sc.src='jspdf.umd.min.js';sc.onload=()=>{$('pdf').disabled=false};sc.onerror=()=>{$('status').textContent='Não consegui carregar o gerador de PDF. Recarregue a página.'};document.head.appendChild(sc);
+}
+</script>
+</body>
+</html>
