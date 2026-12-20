@@ -98,6 +98,11 @@ h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
 .val{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px;box-shadow:var(--sh)}
 .val small{display:block;color:var(--mute);font-size:15px}
 .val .big{font:700 clamp(40px,12vw,52px)/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;color:var(--ok);margin:2px 0 2px}
+.val .vhead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.eye{flex:none;width:44px;height:44px;margin:-10px -10px 0 0;border:0;border-radius:50%;background:none;color:var(--mute);display:grid;place-items:center}
+.eye:active{background:var(--soft)}
+.eye svg{width:24px;height:24px}
+.val .big.off{color:var(--mute);letter-spacing:2px}
 .val .nota{font-size:14px;color:var(--mute)}
 .val .det{margin-top:10px;border-top:1px solid var(--line)}
 .val .det summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:44px;font:600 16px Barlow,sans-serif;color:var(--link);cursor:pointer}
@@ -106,7 +111,7 @@ h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
 .val .det[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 .val ul{list-style:none;margin:0;padding:0}
 .val li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:16px;font-variant-numeric:tabular-nums}
-.val li span:last-child{white-space:nowrap;font-weight:600}
+.val li span:last-child{flex:none;white-space:nowrap;font-weight:600}
 .val .ghostl{background:var(--sea2);border:0;color:#fff;font:600 16px Barlow,sans-serif;padding:10px 18px;min-height:44px;border-radius:999px;margin-top:10px}
 
 /* lista dos dias */
@@ -484,20 +489,25 @@ function renderMonth(){
   const hb=horaBase(),v=$('val');
   if(!hb){v.innerHTML='<small>Valor das horas extras</small><div>Coloque seu salário bruto para ver quanto vale cada hora.</div>'+(sf.length?'<div class="nota">'+sfTxt(sfTot(sf))+' neste mês, pagas a '+pD+'%.</div>':'')+'<button class="ghostl" id="goSal">Informar salário</button>';
     $('goSal').onclick=()=>{$('dados').open=true;irPara(2,true);setTimeout(()=>{$('fSal').scrollIntoView({block:'center'});$('fSal').focus({preventScroll:true})},450)};return}
-  const rows=Object.keys(grp).sort((a,b)=>a-b).map(k=>'<li><span>Horas '+k+'% · '+fmt(grp[k].min)+'</span><span>'+brl(grp[k].val)+'</span></li>').join('');
+  const rows=Object.keys(grp).sort((a,b)=>a-b).map(k=>'<li><span>Horas '+k+'% · '+fmt(grp[k].min)+'</span><span>'+B(grp[k].val)+'</span></li>').join('');
   let rest=0;for(let d=1;d<=n;d++){if(new Date(vy,vm,d).getDay()===0||isFer(vy,vm,d,m.dias[d]))rest++}
   const dsr=tv*rest/(n-rest);
   const ftm=sfTot(sf)*jornadaMin(),ftv=ftm/60*hb*(1+pD/100);
-  v.innerHTML='<small>Valor bruto das horas extras do mês</small><div class="big">'+brl(tv+dsr+ftv)+'</div><div class="nota">Com DSR'+(sf.length?' e folga trabalhada':'')+', antes de INSS e IR, do mesmo jeito do holerite.</div>'+
+  v.innerHTML='<div class="vhead"><small>Valor bruto das horas extras do mês</small><button type="button" class="eye" id="eye" aria-pressed="'+ocultar+'" aria-label="'+(ocultar?'Mostrar valores':'Esconder valores')+'">'+(ocultar?OLHO_X:OLHO)+'</button></div><div class="big'+(ocultar?' off':'')+'">'+B(tv+dsr+ftv)+'</div><div class="nota">Com DSR'+(sf.length?' e folga trabalhada':'')+', antes de INSS e IR, do mesmo jeito do holerite.</div>'+
     '<details class="det"'+(valAberto?' open':'')+'><summary>Ver cálculo</summary><ul>'+(rows||(sf.length?'':'<li><span>Nenhuma hora extra ainda</span><span></span></li>'))+
-    (sf.length?'<li><span>Folga trabalhada '+pD+'% · '+sfTxt(sfTot(sf))+' · '+fmt(ftm)+'</span><span>'+brl(ftv)+'</span></li>':'')+
-    (nt?'<li><span>Horas noturnas '+num(perfil.pNoturno,20)+'% · '+fmt(nt)+'</span><span>'+brl(ntv)+'</span></li>':'')+
-    (tv?'<li><span>Reflexo no DSR ('+rest+' domingos e feriados ÷ '+(n-rest)+' dias úteis)</span><span>'+brl(dsr)+'</span></li>':'')+
-    '<li><span>Hora normal (salário ÷ '+(num(perfil.divisor,220)||220)+')</span><span>'+brl(hb)+'</span></li></ul>'+
+    (sf.length?'<li><span>Folga trabalhada '+pD+'% · '+sfTxt(sfTot(sf))+' · '+fmt(ftm)+'</span><span>'+B(ftv)+'</span></li>':'')+
+    (nt?'<li><span>Horas noturnas '+num(perfil.pNoturno,20)+'% · '+fmt(nt)+'</span><span>'+B(ntv)+'</span></li>':'')+
+    (tv?'<li><span>Reflexo no DSR ('+rest+' domingos e feriados ÷ '+(n-rest)+' dias úteis)</span><span>'+B(dsr)+'</span></li>':'')+
+    '<li><span>Hora normal (salário ÷ '+(num(perfil.divisor,220)||220)+')</span><span>'+B(hb)+'</span></li></ul>'+
     (sc?'<div class="hint">Horas compensadas com folga não entram no valor.</div>':'')+'</details>';
+  $('eye').onclick=()=>{ocultar=!ocultar;lsSet('ocultar',ocultar);renderMonth();$('eye').focus()};
   v.querySelector('.det').ontoggle=e=>{valAberto=e.target.open};
 }
-let valAberto=false;
+let valAberto=false,ocultar=!!lsGet('ocultar');
+// esconder os valores em reais (olho, como nos apps de banco)
+const B=v=>ocultar?'R$ ••••••':brl(v);
+const OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>';
 function renderForm(){$('fNome').value=perfil.nome;$('fCpf').value=perfil.cpf;$('fCtps').value=perfil.ctps;$('fCargo').value=perfil.cargo;$('fEmp').value=perfil.emp;$('fCnpj').value=perfil.cnpj;$('fFolga').value=String(perfil.folga);$('fJor').value=fmt(jornadaMin());$('fSal').value=perfil.salario||'';$('fDiv').value=perfil.divisor;$('pHe').value=perfil.pHe;$('pSab').value=perfil.pSab;$('pDob').value=perfil.pDob;$('pNot').value=perfil.pNoturno;$('dResumo').textContent=perfil.nome?'· '+perfil.nome:'· preencher nome, CPF e CTPS'}
 // segunda-feira da semana que tem o dia 1 do mês que está na tela: a regra já vale para o mês inteiro
 function segDoMes(){const t=new Date(vy,vm,1);t.setDate(1-((t.getDay()+6)%7));return ymd(t)}
@@ -546,7 +556,7 @@ function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelec
     p.push(x[0]);if(x[1])p.push(x[1])});
   readPairs.erro=erro;return p}
 function hint(){if(!cur)return;const o={p:readPairs(),f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
-  const c=calc(vy,vm,cur,o),hb=horaBase();$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?' · '+brl(c.val):''))}
+  const c=calc(vy,vm,cur,o),hb=horaBase();$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?' · '+B(c.val):''))}
 $('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;cur=+b.dataset.d;const o=mes(mkey(vy,vm)).dias[cur]||{p:[]};
   $('dTitle').textContent=cur+' de '+MESES[vm];$('dSub').textContent=new Date(vy,vm,cur).toLocaleDateString('pt-BR',{weekday:'long'});
   const box=$('pairs');box.innerHTML='';const p=o.p||[];for(let i=0;i<p.length;i+=2)box.appendChild(pairRow(p[i],p[i+1]));if(!p.length)box.appendChild(pairRow());
