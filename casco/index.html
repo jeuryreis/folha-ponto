@@ -405,6 +405,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   <label>Logo da empresa</label>
   <div class="logo"><img id="cLogoImg" alt="Logo" hidden><label class="btn ghost" style="color:var(--ink)">Escolher imagem<input type="file" id="cLogo" accept="image/*" hidden></label><button type="button" class="btn ghost" id="cLogoDel" style="flex:none;width:auto;padding:0 14px" hidden>Tirar</button></div>
   <label for="cNome">Nome / Razão social</label><input id="cNome">
+  <label for="cSlogan">Frase abaixo do nome</label><input id="cSlogan">
   <div class="row2">
     <div><label for="cDoc">CNPJ ou CPF</label><input id="cDoc" inputmode="numeric" data-mask="doc"></div>
     <div><label for="cTel">Telefone / WhatsApp</label><input id="cTel" inputmode="tel" data-mask="tel"></div>
@@ -458,7 +459,9 @@ const waLink=t=>{const d=digits(t);if(d.length<10)return '';return 'https://wa.m
 // dados guardados no aparelho
 function lsGet(k){try{return JSON.parse(localStorage.getItem('casco.'+k)||'null')}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem('casco.'+k,JSON.stringify(v))}catch(e){toast('Memória do celular cheia: não salvou')}}
-const CFG={nome:'',doc:'',tel:'',pix:'',preco:15,intervalo:15,validade:15,pag:'PIX / transferência',logo:'',seq:0};
+const CFG={nome:'J R Yacht Services',slogan:'Professional Yacht Cleaning',semLogo:false,doc:'',tel:'',pix:'',preco:15,intervalo:15,validade:15,pag:'PIX / transferência',logo:'',seq:0};
+let logoPadrao='';
+const logoAtual=()=>cfg.logo||(cfg.semLogo?'':logoPadrao);
 let cfg=Object.assign({},CFG),barcos=[],serv=[];
 const saveB=()=>lsSet('barcos',barcos),saveS=()=>lsSet('serv',serv),saveC=()=>lsSet('cfg',cfg);
 const boat=id=>barcos.find(b=>b.id===id);
@@ -703,22 +706,24 @@ function pdfOrc(){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
   const c=contas(),k=cliente(),doc=new J({unit:'mm',format:'a4'}),L=18,Rt=192,W=Rt-L,hojeS=hoje();
   cfg.seq=(+cfg.seq||0)+1;saveC();const nro=String(cfg.seq).padStart(4,'0');
-  const SEA=[11,59,74],INK=[11,37,48],MUTE=[91,112,122],LINE=[221,230,234],SOFT=[244,247,248];
-  // cabeçalho
-  doc.setFillColor(...SEA);doc.rect(0,0,210,40,'F');
-  let x=L;
-  if(cfg.logo){try{doc.setFillColor(255,255,255);doc.roundedRect(L,8,24,24,3,3,'F');const p=doc.getImageProperties(cfg.logo),s=Math.min(21/p.width,21/p.height);
-    doc.addImage(cfg.logo,'PNG',L+12-p.width*s/2,20-p.height*s/2,p.width*s,p.height*s);x=L+29}catch(e){}}
-  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);
-  doc.text(doc.splitTextToSize(cfg.nome||'Limpeza de Casco por Mergulho',112-(x-L))[0],x,17);
-  doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+  const SEA=[7,48,92],INK=[11,37,48],MUTE=[91,112,122],LINE=[221,230,234],SOFT=[244,247,248];
+  // cabeçalho: logo e dados da empresa em fundo branco, nas cores da marca
+  const NAVY=[7,48,92],PRATA=[178,184,190];
+  let x=L;const lg=logoAtual();
+  if(lg){try{const p=doc.getImageProperties(lg),s=Math.min(30/p.width,30/p.height);doc.addImage(lg,'PNG',L,8+(30-p.height*s)/2,p.width*s,p.height*s);x=L+p.width*s+6}catch(e){}}
+  doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(17);
+  doc.text(doc.splitTextToSize((cfg.nome||'Limpeza de Casco por Mergulho').toUpperCase(),122-(x-L))[0],x,19);
+  let hy=25;
+  if(cfg.slogan){doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setCharSpace(.4);doc.text(cfg.slogan.toUpperCase(),x,hy);doc.setCharSpace(0);hy+=6}
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MUTE);
   const hl=[cfg.doc&&(digits(cfg.doc).length>11?'CNPJ ':'CPF ')+cfg.doc,cfg.tel&&'WhatsApp '+cfg.tel].filter(Boolean);
-  hl.forEach((t,i)=>doc.text(t,x,23.5+i*5));
-  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('ORÇAMENTO',Rt,17,{align:'right'});
-  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text('Nº '+nro,Rt,23.5,{align:'right'});doc.text(dmy(hojeS),Rt,28.5,{align:'right'});
+  if(hl.length)doc.text(hl.join('  ·  '),x,hy);
+  doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('ORÇAMENTO',Rt,19,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MUTE);doc.text('Nº '+nro,Rt,25,{align:'right'});doc.text(dmy(hojeS),Rt,30,{align:'right'});
+  doc.setDrawColor(...NAVY);doc.setLineWidth(1.2);doc.line(L,42,Rt,42);doc.setDrawColor(...PRATA);doc.setLineWidth(.4);doc.line(L,43.6,Rt,43.6);
   doc.setTextColor(...INK);
   let y=52;
-  const titulo=t=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(17,86,107);doc.text(t.toUpperCase(),L,y);doc.setDrawColor(...SEA);doc.setLineWidth(.5);doc.line(L,y+1.8,Rt,y+1.8);doc.setTextColor(...INK);y+=8};
+  const titulo=t=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...SEA);doc.text(t.toUpperCase(),L,y);doc.setDrawColor(...SEA);doc.setLineWidth(.5);doc.line(L,y+1.8,Rt,y+1.8);doc.setTextColor(...INK);y+=8};
   // dados do cliente
   titulo('Dados do cliente');
   const campos=[['Embarcação',k.nome],['Proprietário / Empresa',k.cli],[digits(k.doc).length>11?'CNPJ':'CPF / CNPJ',k.doc],['Telefone / WhatsApp',k.tel],['Marina',k.marina],['Píer / Vaga',k.vaga],['Tamanho',k.pes?nPes(k.pes)+' pés':'']].filter(f=>f[1]);
@@ -768,8 +773,8 @@ $('oPdf').onclick=()=>{const c=contas();if(!c.pes){toast('Informe o tamanho em p
 
 // ---------- ajustes ----------
 let logoTmp='';
-$('gear').onclick=()=>{$('cNome').value=cfg.nome;$('cDoc').value=cfg.doc;$('cTel').value=cfg.tel;$('cPix').value=cfg.pix;$('cPreco').value=nPreco();$('cInt').value=intervalo();$('cVal').value=cfg.validade;$('cPag').value=cfg.pag;
-  logoTmp=cfg.logo;showLogo();const bk=lsGet('bk');$('bkInfo').textContent=bk?'Último backup: '+dmy(bk):'Nenhum backup ainda.';abrir('dCfg')};
+$('gear').onclick=()=>{$('cNome').value=cfg.nome;$('cSlogan').value=cfg.slogan||'';$('cDoc').value=cfg.doc;$('cTel').value=cfg.tel;$('cPix').value=cfg.pix;$('cPreco').value=nPreco();$('cInt').value=intervalo();$('cVal').value=cfg.validade;$('cPag').value=cfg.pag;
+  logoTmp=logoAtual();showLogo();const bk=lsGet('bk');$('bkInfo').textContent=bk?'Último backup: '+dmy(bk):'Nenhum backup ainda.';abrir('dCfg')};
 function showLogo(){$('cLogoImg').hidden=!logoTmp;$('cLogoDel').hidden=!logoTmp;if(logoTmp)$('cLogoImg').src=logoTmp}
 $('cLogo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
   im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
@@ -777,7 +782,7 @@ $('cLogo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return
   im.onerror=()=>toast('Não consegui abrir essa imagem');im.src=u};
 $('cLogoDel').onclick=()=>{logoTmp='';showLogo()};
 $('fCfg').onsubmit=e=>{e.preventDefault();const velho=nPreco();
-  Object.assign(cfg,{nome:$('cNome').value.trim(),doc:$('cDoc').value.trim(),tel:$('cTel').value.trim(),pix:$('cPix').value.trim(),preco:num($('cPreco').value)||15,intervalo:Math.max(1,Math.round(num($('cInt').value))||15),validade:Math.max(1,Math.round(num($('cVal').value))||15),pag:$('cPag').value.trim(),logo:logoTmp});
+  Object.assign(cfg,{nome:$('cNome').value.trim(),slogan:$('cSlogan').value.trim(),semLogo:!logoTmp,doc:$('cDoc').value.trim(),tel:$('cTel').value.trim(),pix:$('cPix').value.trim(),preco:num($('cPreco').value)||15,intervalo:Math.max(1,Math.round(num($('cInt').value))||15),validade:Math.max(1,Math.round(num($('cVal').value))||15),pag:$('cPag').value.trim(),logo:logoTmp===logoPadrao?'':logoTmp});
   saveC();if($('oPreco').value===velho){orc.preco=nPreco();$('oPreco').value=orc.preco}if(!orc.pag)$('oPag').value=orc.pag=cfg.pag;
   $('dCfg').close();renderAll();toast('Ajustes salvos')};
 $('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:barcos,serv:serv}),'Backup Casco '+hoje()+'.json','application/json');lsSet('bk',hoje());$('bkInfo').textContent='Último backup: '+dmy(hoje())};
@@ -800,8 +805,9 @@ addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
 let dia0=hoje();
 function renderAll(){renderAgenda();renderCal();renderBoats();if(orc)renderOrc(false)}
 function boot(){
-  cfg=Object.assign({},CFG,lsGet('cfg'));barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];
+  cfg=Object.assign({},CFG,lsGet('cfg'));if(!cfg.nome)cfg.nome=CFG.nome;barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];
   orc=orcNovo();renderOrc(true);renderAll();
+  fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>{logoPadrao=f.result};f.readAsDataURL(b)}).catch(()=>{});
   // virou o dia com o app aberto: atualiza a agenda
   const novoDia=()=>{if(hoje()!==dia0){dia0=hoje();if(sel<dia0)sel=dia0;const t=new Date();vy=t.getFullYear();vm=t.getMonth()}renderAll();avisarHoje()};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)novoDia()});setInterval(()=>{if(hoje()!==dia0)novoDia()},60000);
