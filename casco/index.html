@@ -683,7 +683,7 @@ function contas(){const pes=num($('oPes').value),preco=num($('oPreco').value),ba
   const sub=base*q+sx,dr=String(orc.desc).trim();let desc=0,dpct=0;
   if(/%$/.test(dr)){dpct=num(dr.slice(0,-1));desc=sub*dpct/100}else desc=num(dr);
   desc=Math.min(desc,sub);return{pes,preco,base,q,extras,sx,sub,desc,dpct,total:sub-desc}}
-function calcOrc(){const c=contas();$('oTotal').textContent=R(c.total)+(orc.plano?' /mês':'');$('oTotBtn').textContent=c.total?' · '+R(c.total):'';
+function calcOrc(){const c=contas();$('oTotal').innerHTML=esc(R(c.total))+(orc.plano?'<small style="display:inline;font-size:.45em;opacity:.8"> /mês</small>':'');$('oTotBtn').textContent=c.total?' · '+R(c.total):'';
   const L=[];if(c.pes)L.push([nPes(c.pes)+' pés × '+R(c.preco),R(c.base)]);
   if(orc.plano&&c.pes)L.push(['Plano mensal: 2 limpezas',R(c.base*2)]);
   c.extras.forEach(x=>L.push([x.d,R(x.v)]));
@@ -753,7 +753,7 @@ function pdfOrc(){
   const rows=[];
   if(c.pes)rows.push(['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),orc.plano?'2×':'1×',R(c.base*c.q)]);
   c.extras.forEach(e=>rows.push([e.d,'1×',R(e.v)]));
-  if(c.desc)rows.push(['Desconto'+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','− '+R(c.desc)]);
+  if(c.desc)rows.push(['Desconto'+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','- '+R(c.desc)]); // o PDF não tem o sinal de menos tipográfico
   doc.setFillColor(...SOFT);doc.rect(L,y-4.5,W,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
   doc.text('DESCRIÇÃO',L+2,y);doc.text('QTD.',Rt-42,y,{align:'right'});doc.text('VALOR',Rt-2,y,{align:'right'});y+=8;
   doc.setTextColor(...INK);doc.setFontSize(10.5);
