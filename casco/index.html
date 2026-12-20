@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Limpeza de Casco</title>
+<meta name="claude:search" content="Aplicativo de celular para quem faz limpeza de casco de barco por mergulho. Agenda do dia com botão Concluir Limpeza que marca a próxima limpeza em 15 dias, calendário com dias limpos em verde e previstos em azul, cadastro de embarcações e orçamento em PDF a R$ 15,00 por pé. Visual azul-petróleo com vermelho náutico.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Casco">
+<meta name="theme-color" content="#0b3b4a">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="../fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* VOICE: prático, de píer: o caderno do mergulhador que cabe no bolso
+   IDEA: a ficha de serviço da marina
+   COLOUR and TYPE: azul-petróleo do mar, branco, vermelho de bandeira náutica; verde = limpo, azul = previsto; Barlow e Barlow Condensed
+   LAYOUT: resumo do dia no topo; 4 abas embaixo (Agenda, Calendário, Barcos, Orçamento) */
+@font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(../fonts/barlow-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:light dark;
+--bg:#edf2f4;--card:#fff;--ink:#0b2530;--mute:#5b707a;--line:#dde6ea;--soft:#f4f7f8;--todaybg:#fff3ef;--link:#11566b;
+--sea:#0b3b4a;--sea2:#11566b;--red:#d9412b;--redd:#a83220;--ok:#2f8f6a;--okbg:#e3f3ec;--blue:#1f6fb2;--bluebg:#e4eff9;
+--sh:0 1px 2px rgba(11,37,48,.06),0 6px 20px rgba(11,37,48,.06);--r:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#051820;--card:#0b2630;--ink:#e8f1f3;--mute:#8fa8b1;--line:#173947;--soft:#08202a;--todaybg:#2a1c1b;--link:#8fd0e2;--sea2:#1a6f88;--okbg:#123528;--ok:#46b08a;--blue:#5aa7e6;--bluebg:#10304a;--sh:none}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden}
+button,label,summary,input,select{touch-action:manipulation}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* topo: resumo do dia */
+.top{position:relative;color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(5vw,18px) 44px;
+  background:radial-gradient(110% 70% at 100% 0,#16627a 0,transparent 60%),radial-gradient(80% 60% at 0 100%,#0e4a5c 0,transparent 70%),var(--sea)}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:28px;background:var(--bg);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'%3E%3Cpath d='M0 14 C60 0 120 0 200 12 S340 28 400 10 V28 H0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 28' preserveAspectRatio='none'%3E%3Cpath d='M0 14 C60 0 120 0 200 12 S340 28 400 10 V28 H0Z'/%3E%3C/svg%3E") center/100% 100% no-repeat}
+.top .wrap{max-width:560px;margin:0 auto}
+.trow{display:flex;align-items:center;gap:8px}
+.date{flex:1;font-size:16px;opacity:.85}
+.ibtn{position:relative;flex:none;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;display:grid;place-items:center}
+.ibtn svg{width:24px;height:24px}
+.ibtn:active{background:rgba(255,255,255,.22)}
+.badge{position:absolute;top:2px;right:0;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font:700 13px/20px Barlow,sans-serif;text-align:center;box-shadow:0 0 0 2px var(--sea)}
+.head{font:700 clamp(44px,13vw,64px)/1 "Barlow Condensed",sans-serif;margin:10px 0 4px;letter-spacing:.3px}
+.sub{font-size:17px;opacity:.85}
+.sub b{font-weight:600}
+
+.pw{max-width:592px;margin:0 auto;padding:4px max(5vw,16px) 0}
+.page.sub2 .pw{padding-top:calc(24px + env(safe-area-inset-top))}
+.ptitle{font:700 28px/1.1 Barlow,sans-serif;margin:4px 4px 14px;display:flex;align-items:center;gap:10px}
+.ptitle span{flex:1}
+h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
+.sec{display:flex;align-items:center;gap:8px;font:700 13px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:22px 4px 10px}
+.sec .n{background:var(--line);color:var(--ink);border-radius:999px;padding:0 8px;letter-spacing:0}
+.sec.late{color:var(--red)}
+
+/* cartão de serviço */
+.job{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin-bottom:12px;border-left:6px solid var(--blue)}
+.job.late{border-left-color:var(--red)}
+.job.done{border-left-color:var(--ok);background:linear-gradient(var(--okbg),var(--okbg)) padding-box}
+.jt{display:flex;align-items:baseline;gap:12px}
+.jh{font:700 30px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;flex:none}
+.jn{font:700 21px/1.15 Barlow,sans-serif;flex:1;overflow-wrap:anywhere}
+.jm{color:var(--mute);font-size:16px;margin-top:4px;overflow-wrap:anywhere}
+.jm b{color:var(--ink);font-weight:600}
+.ja{display:flex;gap:8px;margin-top:12px}
+.done-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:14px;min-height:54px;font:700 18px Barlow,sans-serif;color:#fff;background:var(--red);box-shadow:0 4px 0 var(--redd)}
+.done-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--redd)}
+.done-btn svg{width:22px;height:22px}
+.sq{flex:none;width:54px;min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);display:grid;place-items:center;text-decoration:none}
+.sq svg{width:22px;height:22px}
+.sq.wa{color:#1f9e55}
+.okline{display:flex;align-items:center;gap:8px;margin-top:10px;color:var(--ok);font-weight:600}
+.okline svg{width:20px;height:20px}
+.okline button{margin-left:auto;background:none;border:0;color:var(--link);font:600 15px Barlow,sans-serif;text-decoration:underline;min-height:40px}
+
+.free{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:22px 18px;text-align:center;color:var(--mute);font-size:17px}
+.free b{display:block;color:var(--ink);font:700 22px Barlow,sans-serif;margin-bottom:4px}
+
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh)}
+.li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit;min-height:60px}
+.li:first-child{border-top:0}
+.li:active{background:var(--soft)}
+.ld{font:700 22px/1 "Barlow Condensed",sans-serif;text-align:center;font-variant-numeric:tabular-nums}
+.ld small{display:block;font:600 12px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+.ln{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ln small{display:block;font-weight:400;color:var(--mute);font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.tag{font-size:14px;font-weight:600;border-radius:8px;padding:2px 8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag.f{background:var(--ok);color:#fff}
+.tag.p{background:var(--blue);color:#fff}
+.tag.l{background:none;color:var(--red);border:1.5px solid var(--red)}
+.tag.n{background:var(--line);color:var(--ink)}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:16px;border:0;background:var(--sea2);color:#fff;font:600 18px Barlow,sans-serif;margin-top:16px;text-decoration:none}
+.btn svg{width:22px;height:22px}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:var(--red);box-shadow:0 4px 0 var(--redd)}
+.btn.ok{background:var(--ok)}
+.btn.danger{background:none;color:var(--red);border:1px solid var(--red)}
+.add{flex:none;display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;background:var(--sea2);color:#fff;font:600 16px Barlow,sans-serif;padding:8px 16px;min-height:44px}
+.add svg{width:18px;height:18px}
+.hint{font-size:15px;color:var(--mute);margin-top:6px;line-height:1.4}
+
+/* calendário */
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.mt{text-align:center}
+.hoje{background:none;border:0;color:var(--red);font:600 15px Barlow,sans-serif;text-decoration:underline;min-height:32px;padding:2px 8px}
+.nav{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;box-shadow:var(--sh)}
+.nav svg{width:20px;height:20px}
+.cal{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:10px 8px 8px}
+.cw,.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cw span{text-align:center;font:600 13px Barlow,sans-serif;color:var(--mute);text-transform:uppercase;padding-bottom:4px}
+.cd{position:relative;aspect-ratio:1/1.05;border:0;border-radius:12px;background:none;color:var(--ink);font:600 18px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+.cd.out{visibility:hidden}
+.cd.is-today{box-shadow:inset 0 0 0 2px var(--red)}
+.cd.f{background:var(--ok);color:#fff}
+.cd.p{background:var(--blue);color:#fff}
+.cd.f.p{background:linear-gradient(135deg,var(--ok) 50%,var(--blue) 50%)}
+.cd.l{background:var(--todaybg);color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.cd.sel{outline:3px solid var(--ink);outline-offset:1px}
+.cd i{font:700 11px/1 Barlow,sans-serif;font-style:normal;opacity:.9}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 6px 0;font-size:15px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.dayt{font:700 20px Barlow,sans-serif;margin:18px 4px 10px}
+
+/* barcos */
+.search{margin-bottom:12px}
+.boat{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin-bottom:10px;color:inherit;font:inherit}
+.boat:active{background:var(--soft)}
+.bt{display:flex;align-items:baseline;gap:10px}
+.bn{flex:1;font:700 20px/1.2 Barlow,sans-serif;overflow-wrap:anywhere}
+.bp{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--sea2);white-space:nowrap}
+.bm{color:var(--mute);font-size:15px;margin-top:2px;overflow-wrap:anywhere}
+.bd{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.bd div{border-radius:10px;padding:6px 10px;font-size:14px;color:var(--mute);background:var(--soft)}
+.bd b{display:block;font:700 18px/1.2 "Barlow Condensed",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.bd .gf b{color:var(--ok)}.bd .gp b{color:var(--blue)}.bd .gl b{color:var(--red)}
+
+/* orçamento */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:6px 16px 16px;margin-bottom:12px}
+.card h3{font:700 13px Barlow,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:12px 0 0}
+.tot{position:relative;background:var(--sea);color:#fff;border-radius:var(--r);padding:16px 18px;margin-bottom:12px;box-shadow:var(--sh)}
+.tot small{display:block;opacity:.8;font-size:15px}
+.tot .big{font:700 clamp(44px,13vw,58px)/1.05 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;margin:2px 0}
+.tot ul{list-style:none;margin:8px 0 0;padding:0}
+.tot li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid rgba(255,255,255,.18);font-size:16px;font-variant-numeric:tabular-nums}
+.tot li span:last-child{flex:none;white-space:nowrap;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 16px Barlow,sans-serif}
+.chip[aria-pressed=true]{background:var(--sea2);border-color:var(--sea2);color:#fff}
+.xrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:8px;margin-top:8px;align-items:center}
+.x{height:48px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px}
+.addx{background:none;border:1px dashed var(--line);color:var(--link);border-radius:12px;width:100%;min-height:46px;font:600 16px Barlow,sans-serif;margin-top:8px}
+.sw{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font:600 17px Barlow,sans-serif;text-align:left;padding:4px 0;min-height:56px;margin-top:6px}
+.sw small{display:block;font:400 15px Barlow,sans-serif;color:var(--mute)}
+.sw span{flex:1}
+.tg{flex:none;width:52px;height:30px;border-radius:999px;background:var(--line);position:relative;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}
+.sw[aria-checked=true] .tg{background:var(--ok)}
+.sw[aria-checked=true] .tg::after{left:25px}
+
+label{display:block;font-size:15px;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);min-height:48px}
+input:focus,select:focus,textarea:focus{border-color:var(--sea2);background:var(--card)}
+textarea{min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.check{display:flex;gap:10px;align-items:center;margin:0;color:var(--ink);font-size:16px;font-weight:500;border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:50px;background:var(--soft)}
+.check:has(input:checked){border-color:var(--sea2);background:var(--card)}
+.check input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--sea2);flex:none}
+
+/* folhas que sobem de baixo */
+dialog{border:0;border-radius:24px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink);max-height:92vh;max-height:92dvh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(4,20,26,.6)}
+.dlg{padding:8px 20px 0}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.dhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dhead small{color:var(--mute);font-size:15px}
+.acts{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1.4fr;gap:10px;background:var(--card);padding:6px 0 calc(16px + env(safe-area-inset-bottom));margin-top:8px}
+.acts .btn{margin-top:10px}
+.more .btn{margin-top:10px}
+.alerts{list-style:none;margin:8px 0 0;padding:0}
+.alerts li{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--line);font-size:16px}
+.alerts li:first-child{border-top:0}
+.alerts i{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--blue)}
+.alerts .t i{background:var(--red)}.alerts .z i{background:var(--ok)}.alerts .l i{background:none;box-shadow:inset 0 0 0 2px var(--red)}
+.hist{list-style:none;margin:0;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.hist li:first-child{border-top:0}
+.logo{display:flex;align-items:center;gap:12px;margin-top:8px}
+.logo img{width:64px;height:64px;object-fit:contain;border-radius:12px;border:1px solid var(--line);background:#fff}
+.logo .btn{margin:0;flex:1;min-height:48px;font-size:16px}
+@media(max-width:640px){
+  dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:24px 24px 0 0}
+  dialog[open]{animation:sobe .22s ease-out}
+}
+@keyframes sobe{from{transform:translateY(40px);opacity:.4}}
+
+/* quatro abas: arrasta o dedo para o lado ou toca na barra de baixo */
+.pages{display:flex;height:100vh;height:100dvh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.pages::-webkit-scrollbar{display:none}
+.page{position:relative;flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;overscroll-behavior-y:contain;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--card);border-top:1px solid var(--line);padding:6px max(2vw,6px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(11,37,48,.08)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--mute);font:600 13px/1.2 Barlow,sans-serif;min-height:58px;border-radius:14px;max-width:150px;width:100%;justify-self:center;padding:0 2px}
+.tab .ib{display:grid;place-items:center;width:56px;height:32px;border-radius:999px;transition:background .2s}
+.tab svg{width:24px;height:24px}
+.tab[aria-selected=true]{color:var(--red)}
+.tab[aria-selected=true] .ib{background:var(--todaybg)}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translate(-50%,10px);display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:16px;font-weight:500;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;max-width:92vw;width:max-content;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:var(--red);font:700 16px Barlow,sans-serif;min-height:40px;padding:0 4px;filter:brightness(1.3)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:380px){
+  .tab{font-size:12px}.tab .ib{width:48px}
+  .dlg{padding:8px 14px 0}
+  .xrow{grid-template-columns:minmax(0,1fr) 96px 44px}
+  .checks{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="pages" id="pages">
+
+<!-- 1. Agenda do dia (tela inicial) -->
+<section class="page" id="pg0" role="tabpanel" aria-label="Agenda do Dia">
+<header class="top"><div class="wrap">
+  <div class="trow">
+    <div class="date" id="date">&nbsp;</div>
+    <button class="ibtn" id="bell" aria-label="Lembretes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span class="badge" id="badge" hidden>0</span></button>
+    <button class="ibtn" id="gear" aria-label="Ajustes e dados da empresa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
+  </div>
+  <div class="head" id="head">&nbsp;</div>
+  <div class="sub" id="sub">&nbsp;</div>
+</div></header>
+  <div class="pw" id="agenda"></div>
+</section>
+
+<!-- 2. Calendário & histórico -->
+<section class="page sub2" id="pg1" role="tabpanel" aria-label="Calendário">
+  <div class="pw">
+    <div class="mhead">
+      <button class="nav" data-nav="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="mt"><h2 id="mtitle">Mês</h2><button class="hoje" id="mhoje" hidden>Voltar para hoje</button></div>
+      <button class="nav" data-nav="1" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <div class="cal">
+      <div class="cw"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+      <div class="cg" id="cg"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Limpo</span><span><i style="background:var(--blue)"></i>Previsto</span><span><i style="box-shadow:inset 0 0 0 2px var(--red)"></i>Atrasado</span></div>
+    <div class="dayt" id="dayt"></div>
+    <div id="daylist"></div>
+    <div class="sec">Histórico por embarcação</div>
+    <select id="hSel" aria-label="Embarcação"></select>
+    <div class="card" id="hBox" style="margin-top:10px" hidden></div>
+  </div>
+</section>
+
+<!-- 3. Embarcações -->
+<section class="page sub2" id="pg2" role="tabpanel" aria-label="Embarcações">
+  <div class="pw">
+    <h2 class="ptitle"><span>Embarcações</span><button class="add" id="newBoat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Novo barco</button></h2>
+    <input class="search" id="bSearch" type="search" placeholder="Buscar por barco, cliente ou marina" aria-label="Buscar embarcação">
+    <div id="boats"></div>
+  </div>
+</section>
+
+<!-- 4. Orçamento & PDF -->
+<section class="page sub2" id="pg3" role="tabpanel" aria-label="Orçamento">
+  <div class="pw">
+    <h2 class="ptitle"><span>Orçamento</span><button class="add" id="oClear" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Limpar</button></h2>
+    <div class="card">
+      <label for="oBoat">Embarcação</label>
+      <select id="oBoat"></select>
+      <div id="oNew">
+        <label for="oNome">Nome da embarcação</label><input id="oNome" placeholder="Ex.: Mar Azul">
+        <label for="oCli">Cliente / Empresa</label><input id="oCli" autocomplete="name">
+        <div class="row2">
+          <div><label for="oDoc">CPF ou CNPJ</label><input id="oDoc" inputmode="numeric" data-mask="doc"></div>
+          <div><label for="oTel">Telefone / WhatsApp</label><input id="oTel" inputmode="tel" data-mask="tel"></div>
+        </div>
+        <div class="row2">
+          <div><label for="oMar">Marina</label><input id="oMar" list="marinas"></div>
+          <div><label for="oVaga">Píer / Vaga</label><input id="oVaga"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <div><label for="oPes">Tamanho (pés)</label><input id="oPes" inputmode="decimal" placeholder="83"></div>
+        <div><label for="oPreco">Preço por pé (R$)</label><input id="oPreco" inputmode="decimal"></div>
+      </div>
+    </div>
+
+    <div class="tot" aria-live="polite">
+      <small>Valor total</small>
+      <div class="big" id="oTotal">R$ 0,00</div>
+      <ul id="oLines"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Escopo do serviço</h3>
+      <div class="checks" id="oScope"></div>
+      <h3 style="margin-top:18px">Serviço extra</h3>
+      <div class="chips" id="oChips"></div>
+      <div id="oExtras"></div>
+      <button type="button" class="addx" id="oAddX">+ Outro serviço extra</button>
+      <label for="oDesc">Desconto (R$ ou %)</label><input id="oDesc" inputmode="decimal" placeholder="Ex.: 100,00 ou 10%">
+      <button type="button" class="sw" id="oPlano" role="switch" aria-checked="false"><span>Plano mensal<small>2 limpezas no mês, uma a cada 15 dias</small></span><i class="tg"></i></button>
+      <div class="row2">
+        <div><label for="oVal">Validade (dias)</label><input id="oVal" inputmode="numeric"></div>
+        <div><label for="oPag">Pagamento</label><input id="oPag"></div>
+      </div>
+      <label for="oObs">Observações</label><textarea id="oObs" maxlength="300"></textarea>
+    </div>
+    <button class="btn red" id="oPdf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Gerar PDF para o cliente<span id="oTotBtn"></span></span></button>
+    <button class="btn ok" id="oAprov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Aprovado? Enviar para Agenda</button>
+    <div class="hint" style="text-align:center;margin-top:10px">No celular, o PDF abre o menu de compartilhar: escolha o WhatsApp do cliente.</div>
+  </div>
+</section>
+</div>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="Telas">
+  <button class="tab" role="tab" aria-selected="true" aria-controls="pg0"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/></svg></span>Agenda</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg1" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg></span>Calendário</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg2" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2.5 5.5h-13zM12 3v10M12 4l6 7h-6"/><path d="M2 21.5c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></svg></span>Barcos</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg3" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></span>Orçamento</button>
+</nav>
+
+<datalist id="marinas"></datalist>
+
+<!-- embarcação -->
+<dialog id="dBoat"><form class="dlg" id="fBoat" method="dialog">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2 id="bTitle">Novo barco</h2><small id="bSub"></small></div>
+  <label for="bNome">Nome da embarcação</label><input id="bNome" required>
+  <label for="bCli">Cliente / Empresa</label><input id="bCli" placeholder="Proprietário, comandante ou razão social">
+  <div class="row2">
+    <div><label for="bDoc">CPF ou CNPJ</label><input id="bDoc" inputmode="numeric" data-mask="doc"></div>
+    <div><label for="bTel">Telefone / WhatsApp</label><input id="bTel" inputmode="tel" data-mask="tel"></div>
+  </div>
+  <div class="row2">
+    <div><label for="bMar">Marina</label><input id="bMar" list="marinas"></div>
+    <div><label for="bVaga">Píer / Vaga (opcional)</label><input id="bVaga"></div>
+  </div>
+  <div class="row2">
+    <div><label for="bPes">Tamanho (pés)</label><input id="bPes" inputmode="decimal"></div>
+    <div><label for="bHora">Horário de costume</label><input id="bHora" type="time"></div>
+  </div>
+  <div class="hint" id="bInfo"></div>
+  <div class="more" id="bMore">
+    <button type="button" class="btn ghost" id="bAgendar">Agendar limpeza</button>
+    <button type="button" class="btn ghost" id="bHoje">Registrar limpeza feita hoje</button>
+    <button type="button" class="btn ghost" id="bOrc">Fazer orçamento deste barco</button>
+    <button type="button" class="btn danger" id="bDel">Excluir embarcação</button>
+  </div>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
+</form></dialog>
+
+<!-- serviço -->
+<dialog id="dServ"><form class="dlg" id="fServ" method="dialog">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2 id="sTitle">Agendar limpeza</h2><small id="sSub"></small></div>
+  <label for="sBoat">Embarcação</label><select id="sBoat" required></select>
+  <div class="row2">
+    <div><label for="sData">Data</label><input id="sData" type="date" required></div>
+    <div><label for="sHora">Hora</label><input id="sHora" type="time"></div>
+  </div>
+  <label for="sObs">Observação</label><input id="sObs" placeholder="Ex.: levar ânodos">
+  <div class="more" id="sMore">
+    <button type="button" class="btn red" id="sDone">Concluir limpeza</button>
+    <button type="button" class="btn ghost" id="sIcs">Lembrar no calendário do celular</button>
+    <button type="button" class="btn danger" id="sDel">Excluir</button>
+  </div>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
+</form></dialog>
+
+<!-- lembretes -->
+<dialog id="dBell"><div class="dlg">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2>Lembretes</h2><small id="bellSub"></small></div>
+  <ul class="alerts" id="alerts"></ul>
+  <button type="button" class="btn" id="nOn">Ativar avisos no celular</button>
+  <div class="hint" id="nHint"></div>
+  <button type="button" class="btn ghost" id="icsAll">Pôr todas as limpezas no calendário do celular</button>
+  <div class="hint">O arquivo leva os dois avisos de cada limpeza: 2 dias antes e no dia às 07:00. No iPhone, toque em "Adicionar tudo".</div>
+  <div class="acts" style="grid-template-columns:1fr"><button type="button" class="btn ghost" data-close>Fechar</button></div>
+</div></dialog>
+
+<!-- ajustes -->
+<dialog id="dCfg"><form class="dlg" id="fCfg" method="dialog">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2>Ajustes</h2><small>dados que saem no PDF</small></div>
+  <label>Logo da empresa</label>
+  <div class="logo"><img id="cLogoImg" alt="Logo" hidden><label class="btn ghost" style="color:var(--ink)">Escolher imagem<input type="file" id="cLogo" accept="image/*" hidden></label><button type="button" class="btn ghost" id="cLogoDel" style="flex:none;width:auto;padding:0 14px" hidden>Tirar</button></div>
+  <label for="cNome">Nome / Razão social</label><input id="cNome">
+  <div class="row2">
+    <div><label for="cDoc">CNPJ ou CPF</label><input id="cDoc" inputmode="numeric" data-mask="doc"></div>
+    <div><label for="cTel">Telefone / WhatsApp</label><input id="cTel" inputmode="tel" data-mask="tel"></div>
+  </div>
+  <label for="cPix">Chave PIX</label><input id="cPix">
+  <div class="row2">
+    <div><label for="cPreco">Preço por pé (R$)</label><input id="cPreco" inputmode="decimal"></div>
+    <div><label for="cInt">Dias entre limpezas</label><input id="cInt" inputmode="numeric"></div>
+  </div>
+  <div class="row2">
+    <div><label for="cVal">Validade do orçamento (dias)</label><input id="cVal" inputmode="numeric"></div>
+    <div><label for="cPag">Forma de pagamento</label><input id="cPag"></div>
+  </div>
+  <div class="sec" style="margin-top:26px">Backup</div>
+  <p class="hint" style="margin:0">Os dados ficam só neste celular. Salve um backup no app Arquivos ou mande para o seu WhatsApp de vez em quando.</p>
+  <div class="row2"><button class="btn ghost" type="button" id="bkSave">Salvar backup</button><label class="btn ghost" style="color:var(--ink);margin-top:16px">Restaurar<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div>
+  <div class="hint" id="bkInfo"></div>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
+</form></dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastUndo" hidden>Desfazer</button></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const SEM=['dom','seg','ter','qua','qui','sex','sáb'];
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2])};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diffDays=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const hoje=()=>ymd(new Date());
+const dm=s=>{const d=parse(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const dmy=s=>{const d=parse(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=s=>{s=String(s==null?'':s).trim().replace(/[R$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:0};
+const R=v=>(Math.round(v*100)/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}).replace(/\u00a0/g,' ');
+const nPes=v=>String(Math.round(v*10)/10).replace('.',',');
+const digits=s=>String(s||'').replace(/\D/g,'');
+
+// máscaras: CPF 000.000.000-00, CNPJ 00.000.000/0000-00, telefone (00) 00000-0000
+function maskDoc(v){const d=digits(v).slice(0,14);if(d.length<=11)return d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2');
+  return d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d{1,2})$/,'$1-$2')}
+function maskTel(v){let d=digits(v);if(d.length>11&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);if(d.length<3)return d.length?'('+d:'';
+  const a=d.slice(0,2),r=d.slice(2);return '('+a+') '+(r.length>8?r.slice(0,5)+'-'+r.slice(5):r.length>4?r.slice(0,4)+'-'+r.slice(4):r)}
+document.addEventListener('input',e=>{const t=e.target,m=t.dataset&&t.dataset.mask;if(!m)return;t.value=m==='doc'?maskDoc(t.value):maskTel(t.value)});
+const waLink=t=>{const d=digits(t);if(d.length<10)return '';return 'https://wa.me/'+(d.length<=11?'55'+d:d)};
+
+// dados guardados no aparelho
+function lsGet(k){try{return JSON.parse(localStorage.getItem('casco.'+k)||'null')}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem('casco.'+k,JSON.stringify(v))}catch(e){toast('Memória do celular cheia: não salvou')}}
+const CFG={nome:'',doc:'',tel:'',pix:'',preco:15,intervalo:15,validade:15,pag:'PIX / transferência',logo:'',seq:0};
+let cfg=Object.assign({},CFG),barcos=[],serv=[];
+const saveB=()=>lsSet('barcos',barcos),saveS=()=>lsSet('serv',serv),saveC=()=>lsSet('cfg',cfg);
+const boat=id=>barcos.find(b=>b.id===id);
+const bName=id=>{const b=boat(id);return b?b.nome:'(barco excluído)'};
+const intervalo=()=>Math.max(1,Math.round(num(cfg.intervalo))||15);
+const doBarco=id=>serv.filter(s=>s.b===id);
+function ultima(id){let u='';doBarco(id).forEach(s=>{if(s.st==='f'&&s.d>u)u=s.d});return u}
+function proxima(id){let p='';doBarco(id).forEach(s=>{if(s.st==='p'&&(!p||s.d<p))p=s.d});return p}
+const porHora=(a,b)=>(a.d+(a.h||'99')).localeCompare(b.d+(b.h||'99'));
+const local=b=>b?[b.marina,b.vaga&&('vaga '+b.vaga)].filter(Boolean).join(' · '):'';
+
+// toast com desfazer
+let undoFn=null;
+function toast(t,undo){$('toastTxt').textContent=t;undoFn=undo||null;$('toastUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').classList.remove('on');undoFn=null},undo?6000:2400)}
+$('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('on');if(f)f()};
+
+// REGRA DOS 15 DIAS: concluir grava hoje em verde e cria a próxima em azul (+15 dias)
+function concluir(sid){
+  const antes=JSON.stringify(serv),s=serv.find(x=>x.id===sid);if(!s)return;
+  const t=hoje();s.st='f';s.d=t;s.feito=Date.now();
+  const prox=addDays(t,intervalo());
+  const jaTem=serv.some(x=>x.b===s.b&&x.st==='p'&&x.d>t);
+  if(!jaTem)serv.push({id:uid(),b:s.b,d:prox,h:s.h||(boat(s.b)||{}).hora||'',st:'p',auto:1});
+  saveS();renderAll();
+  toast('Limpo! Próxima: '+dm(jaTem?proxima(s.b):prox),()=>{serv=JSON.parse(antes);saveS();renderAll();toast('Desfeito')})}
+function limpezaAvulsa(bid){const id=uid(),b=boat(bid);serv.push({id:id,b:bid,d:hoje(),h:b&&b.hora||'',st:'p'});concluir(id)}
+
+// ---------- 1. Agenda do dia ----------
+function jobCard(s,tipo){const b=boat(s.b)||{},wa=waLink(b.tel);
+  const meta=[local(b)&&'<b>'+esc(local(b))+'</b>',b.cli&&esc(b.cli),b.pes&&nPes(b.pes)+' pés'].filter(Boolean).join(' · ');
+  return '<div class="job'+(tipo==='l'?' late':tipo==='f'?' done':'')+'"><div class="jt">'+(s.h?'<span class="jh">'+esc(s.h)+'</span>':'')+'<span class="jn">'+esc(b.nome||'(barco excluído)')+'</span></div>'+
+    '<div class="jm">'+(tipo==='l'?'<b style="color:var(--red)">Previsto para '+dm(s.d)+' ('+diffDays(s.d,hoje())+' dias de atraso)</b><br>':'')+meta+(s.obs?'<br>'+esc(s.obs):'')+'</div>'+
+    (tipo==='f'?'<div class="okline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Limpeza concluída · próxima '+(proxima(s.b)?dm(proxima(s.b)):'—')+'</div>':
+    '<div class="ja"><button class="done-btn" data-done="'+s.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Concluir limpeza</button>'+
+    (wa?'<a class="sq wa" href="'+wa+'" target="_blank" rel="noopener" aria-label="WhatsApp de '+esc(b.nome)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 2 1-.5 1.6c-3.5.3-7.6-3.8-7.3-7.3l1.6-.5 1 2z" fill="currentColor" stroke="none"/></svg></a>':'')+
+    '<button class="sq" data-edit="'+s.id+'" aria-label="Remarcar ou excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></svg></button></div>')+'</div>'}
+function liServ(s){const b=boat(s.b),d=parse(s.d),t=hoje(),late=s.st==='p'&&s.d<t;
+  return '<button class="li" data-edit="'+s.id+'"><span class="ld">'+pad(d.getDate())+'<small>'+SEM[d.getDay()]+'</small></span><span class="ln">'+esc(b?b.nome:'(barco excluído)')+'<small>'+esc([s.h,local(b)].filter(Boolean).join(' · ')||'—')+'</small></span>'+
+    (s.st==='f'?'<span class="tag f">Limpo</span>':late?'<span class="tag l">Atrasado</span>':'<span class="tag p">'+(s.d===t?'Hoje':'Previsto')+'</span>')+'</button>'}
+function hojeLista(){const t=hoje();return serv.filter(s=>s.st==='p'&&s.d===t).sort(porHora)}
+function renderAgenda(){const t=hoje(),dt=new Date();
+  {const s=dt.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});$('date').textContent=s[0].toUpperCase()+s.slice(1)}
+  const hj=hojeLista(),late=serv.filter(s=>s.st==='p'&&s.d<t).sort(porHora),feitos=serv.filter(s=>s.st==='f'&&s.d===t).sort(porHora);
+  const prox=serv.filter(s=>s.st==='p'&&s.d>t&&s.d<=addDays(t,7)).sort(porHora);
+  $('head').textContent=hj.length?hj.length+(hj.length>1?' barcos hoje':' barco hoje'):(feitos.length?'Tudo limpo hoje':'Dia livre');
+  const nx=serv.filter(s=>s.st==='p'&&s.d>t).sort(porHora)[0];
+  $('sub').innerHTML=hj.length?'Trabalho hoje'+(feitos.length?' · <b>'+feitos.length+' já '+(feitos.length>1?'feitos':'feito')+'</b>':''):
+    (feitos.length?'<b>'+feitos.length+(feitos.length>1?' limpezas feitas':' limpeza feita')+'</b> hoje.':'Sem mergulhos agendados.')+(nx?' Próximo: <b>'+esc(bName(nx.b))+'</b> '+(diffDays(t,nx.d)===1?'amanhã':'em '+diffDays(t,nx.d)+' dias'):'');
+  let h='';
+  if(late.length)h+='<div class="sec late">Atrasados <span class="n">'+late.length+'</span></div>'+late.map(s=>jobCard(s,'l')).join('');
+  h+='<div class="sec">Hoje <span class="n">'+hj.length+'</span></div>';
+  h+=hj.length?hj.map(s=>jobCard(s,'p')).join(''):feitos.length?'<div class="free"><b>Nenhum barco pendente.</b>Tudo o que estava marcado para hoje foi feito.</div>':'<div class="free"><b>Hoje está livre.</b>Sem mergulhos agendados.</div>';
+  if(feitos.length)h+='<div class="sec" style="color:var(--ok)">Concluídos hoje</div>'+feitos.map(s=>jobCard(s,'f')).join('');
+  h+='<button class="btn" id="agAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Agendar limpeza</button>';
+  if(prox.length)h+='<div class="sec">Próximos 7 dias</div><div class="list">'+prox.map(liServ).join('')+'</div>';
+  if(!barcos.length)h+='<div class="hint" style="text-align:center;margin-top:16px">Comece cadastrando os barcos na aba <b>Barcos</b>.</div>';
+  $('agenda').innerHTML=h;
+  $('agAdd').onclick=()=>abrirServ(null,{});
+  renderBadge()}
+document.addEventListener('click',e=>{const d=e.target.closest('[data-done]');if(d){concluir(d.dataset.done);return}
+  const ed=e.target.closest('[data-edit]');if(ed){abrirServ(ed.dataset.edit);return}
+  const c=e.target.closest('[data-close]');if(c){c.closest('dialog').close()}});
+
+// lembretes (sino)
+function alertas(){const t=hoje(),d2=addDays(t,2),a=[];
+  const hj=hojeLista();
+  hj.forEach(s=>{const b=boat(s.b)||{};a.push({c:'t',t:'Trabalho hoje: '+(b.nome||'')+(s.h?' às '+s.h:'')+(b.marina?' na '+b.marina:'')+'.'})});
+  if(!hj.length)a.push({c:'z',t:'Hoje está livre. Sem mergulhos agendados.'});
+  serv.filter(s=>s.st==='p'&&s.d===d2).sort(porHora).forEach(s=>{const b=boat(s.b)||{};a.push({c:'p',t:'Lembrete: Limpeza do casco '+(b.nome||'')+(b.marina?' na '+b.marina:'')+' em 2 dias.'})});
+  serv.filter(s=>s.st==='p'&&s.d<t).sort(porHora).forEach(s=>a.push({c:'l',t:'Atrasado: '+bName(s.b)+' estava previsto para '+dm(s.d)+'.'}));
+  return a}
+function renderBadge(){const n=alertas().filter(x=>x.c!=='z').length;$('badge').textContent=n;$('badge').hidden=!n}
+const temNotif=()=>'Notification' in window;
+function renderBell(){$('alerts').innerHTML=alertas().map(x=>'<li class="'+x.c+'"><i></i><span>'+esc(x.t)+'</span></li>').join('');
+  $('bellSub').textContent=dm(hoje());
+  const p=temNotif()?Notification.permission:'x';
+  $('nOn').hidden=p!=='default';
+  $('nHint').textContent=p==='granted'?'Avisos ligados: ao abrir o app no dia, chega o aviso de trabalho e o de 2 dias antes. Para ser avisado sem abrir o app, ponha as limpezas no calendário do celular.':
+    p==='denied'?'Os avisos foram bloqueados. Libere nos ajustes do celular, ou use o calendário do celular abaixo.':
+    p==='x'?'No iPhone, os avisos só funcionam com o app na Tela de Início (Compartilhar → Adicionar à Tela de Início). O calendário do celular abaixo funciona sempre.':'' }
+$('bell').onclick=()=>{renderBell();abrir('dBell')};
+$('nOn').onclick=()=>{if(!temNotif())return;Notification.requestPermission().then(()=>{renderBell();avisarHoje(true)})};
+// mostra os avisos do dia uma vez por dia, quando o app abre
+function avisarHoje(forcar){if(!temNotif()||Notification.permission!=='granted')return;const t=hoje();if(!forcar&&lsGet('avisado')===t)return;lsSet('avisado',t);
+  const msgs=alertas().filter(x=>x.c!=='l').map(x=>x.t);
+  navigator.serviceWorker&&navigator.serviceWorker.ready.then(r=>msgs.forEach((m,i)=>r.showNotification(i?'Lembrete':'Limpeza de Casco',{body:m,icon:'icon-192.png',tag:'casco-'+t+'-'+i}))).catch(()=>{})}
+
+// calendário do celular (.ics) com aviso 2 dias antes e às 07:00 do dia
+function ics(lista){const st=x=>x.replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Limpeza de Casco//PT-BR','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  const now=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  lista.forEach(s=>{const b=boat(s.b)||{},h=s.h||'08:00',hh=+h.slice(0,2),mm=+h.slice(3,5),d=s.d.replace(/-/g,'');
+    const fim=new Date(2000,0,1,hh,mm+120);
+    L.push('BEGIN:VEVENT','UID:'+s.id+'@limpeza-casco','DTSTAMP:'+now,'DTSTART:'+d+'T'+pad(hh)+pad(mm)+'00','DTEND:'+(fim.getDate()>1?addDays(s.d,1).replace(/-/g,''):d)+'T'+pad(fim.getHours())+pad(fim.getMinutes())+'00',
+      'SUMMARY:'+st('Limpeza de casco: '+(b.nome||'')),'LOCATION:'+st(local(b)),'DESCRIPTION:'+st([b.cli,b.pes&&nPes(b.pes)+' pés',b.tel,s.obs].filter(Boolean).join('\n')),
+      'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-P2D','DESCRIPTION:'+st('Lembrete: Limpeza do casco '+(b.nome||'')+(b.marina?' na '+b.marina:'')+' em 2 dias.'),'END:VALARM');
+    const ant=hh*60+mm-420;
+    if(ant>=0)L.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+ant+'M','DESCRIPTION:'+st('Trabalho hoje: '+(b.nome||'')+' às '+h+(b.marina?' na '+b.marina:'')+'.'),'END:VALARM');
+    L.push('END:VEVENT')});
+  L.push('END:VCALENDAR');return L.join('\r\n')}
+$('icsAll').onclick=()=>{const l=serv.filter(s=>s.st==='p'&&s.d>=hoje()).sort(porHora);if(!l.length){toast('Nenhuma limpeza prevista');return}
+  baixar(ics(l),'Limpezas previstas.ics','text/calendar')};
+
+// ---------- 2. Calendário & histórico ----------
+const now0=new Date();let vy=now0.getFullYear(),vm=now0.getMonth(),sel=hoje();
+function porDia(){const m={};serv.forEach(s=>{(m[s.d]=m[s.d]||[]).push(s)});return m}
+function renderCal(){const t=hoje(),m=porDia(),first=new Date(vy,vm,1).getDay(),n=new Date(vy,vm+1,0).getDate();
+  $('mtitle').textContent=MESES[vm][0].toUpperCase()+MESES[vm].slice(1)+' '+vy;
+  $('mhoje').hidden=(vy===now0.getFullYear()&&vm===new Date().getMonth());
+  let h='';for(let i=0;i<first;i++)h+='<span class="cd out"></span>';
+  for(let d=1;d<=n;d++){const k=vy+'-'+pad(vm+1)+'-'+pad(d),l=m[k]||[],f=l.some(s=>s.st==='f'),p=l.some(s=>s.st==='p'&&s.d>=t),late=l.some(s=>s.st==='p'&&s.d<t);
+    const c=['cd',k===t&&'is-today',f&&'f',p&&'p',!f&&!p&&late&&'l',k===sel&&'sel'].filter(Boolean).join(' ');
+    const desc=l.length?': '+l.map(s=>bName(s.b)+(s.st==='f'?' limpo':' previsto')).join(', '):'';
+    h+='<button class="'+c+'" data-day="'+k+'" aria-label="'+d+' de '+MESES[vm]+esc(desc)+'">'+d+(l.length>1?'<i>'+l.length+'</i>':'')+'</button>'}
+  $('cg').innerHTML=h;renderDia();renderHist()}
+function renderDia(){const d=parse(sel),l=serv.filter(s=>s.d===sel).sort(porHora);
+  $('dayt').textContent=(sel===hoje()?'Hoje, ':'')+d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  $('daylist').innerHTML=(l.length?'<div class="list">'+l.map(liServ).join('')+'</div>':'<div class="free">Nenhum barco neste dia.</div>')+
+    '<button class="btn ghost" id="calAdd">Agendar neste dia</button>';
+  $('calAdd').onclick=()=>abrirServ(null,{d:sel})}
+$('cg').onclick=e=>{const b=e.target.closest('[data-day]');if(!b)return;sel=b.dataset.day;renderCal()};
+document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{vm+=+b.dataset.nav;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}renderCal()});
+$('mhoje').onclick=()=>{const t=new Date();vy=t.getFullYear();vm=t.getMonth();sel=hoje();renderCal()};
+function renderHist(){const v=$('hSel').value;
+  $('hSel').innerHTML='<option value="">Escolha um barco</option>'+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+b.id+'">'+esc(b.nome)+'</option>').join('');
+  $('hSel').value=boat(v)?v:'';
+  const b=boat($('hSel').value);$('hBox').hidden=!b;if(!b)return;
+  const feitos=doBarco(b.id).filter(s=>s.st==='f').sort((a,c)=>c.d.localeCompare(a.d)),px=proxima(b.id);
+  $('hBox').innerHTML='<h3>'+esc(b.nome)+'</h3><div class="bd"><div class="gf">Limpezas feitas<b>'+feitos.length+'</b></div><div class="'+(px&&px<hoje()?'gl':'gp')+'">Próxima<b>'+(px?dmy(px):'—')+'</b></div></div>'+
+    (feitos.length?'<ul class="hist" style="margin-top:10px">'+feitos.map((s,i)=>{const ant=feitos[i+1];return '<li><span>'+dmy(s.d)+(s.h?' · '+esc(s.h):'')+'</span><span style="color:var(--mute)">'+(ant?diffDays(ant.d,s.d)+' dias depois':'primeira')+'</span></li>'}).join('')+'</ul>':'<p class="hint">Nenhuma limpeza concluída ainda.</p>')}
+$('hSel').onchange=renderHist;
+
+// ---------- 3. Embarcações ----------
+function renderBoats(){const q=$('bSearch').value.trim().toLowerCase(),t=hoje();
+  const l=barcos.filter(b=>!q||[b.nome,b.cli,b.marina,b.vaga].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome));
+  $('bSearch').hidden=barcos.length<5&&!q;
+  $('boats').innerHTML=l.length?l.map(b=>{const u=ultima(b.id),p=proxima(b.id);
+    return '<button class="boat" data-boat="'+b.id+'"><div class="bt"><span class="bn">'+esc(b.nome)+'</span>'+(b.pes?'<span class="bp">'+nPes(b.pes)+' pés</span>':'')+'</div>'+
+      '<div class="bm">'+esc([b.cli,local(b)].filter(Boolean).join(' · ')||'Sem cliente e marina')+'</div>'+
+      '<div class="bd"><div class="gf">Última limpeza<b>'+(u?dmy(u):'—')+'</b></div><div class="'+(p&&p<t?'gl':'gp')+'">Próxima limpeza<b>'+(p?dmy(p):'—')+'</b></div></div></button>'}).join(''):
+    '<div class="free">'+(q?'Nenhum barco encontrado.':'<b>Nenhum barco ainda.</b>Toque em "Novo barco" para cadastrar.')+'</div>';
+  $('marinas').innerHTML=[...new Set(barcos.map(b=>b.marina).filter(Boolean))].map(m=>'<option value="'+esc(m)+'">').join('')}
+$('bSearch').oninput=renderBoats;
+$('boats').onclick=e=>{const b=e.target.closest('[data-boat]');if(b)abrirBoat(b.dataset.boat)};
+$('newBoat').onclick=()=>abrirBoat(null);
+let curB=null;
+function abrirBoat(id){curB=id;const b=boat(id)||{};
+  $('bTitle').textContent=id?b.nome:'Novo barco';$('bSub').textContent=id&&b.pes?nPes(b.pes)+' pés':'';
+  $('bNome').value=b.nome||'';$('bCli').value=b.cli||'';$('bDoc').value=b.doc||'';$('bTel').value=b.tel||'';$('bMar').value=b.marina||'';$('bVaga').value=b.vaga||'';$('bPes').value=b.pes?nPes(b.pes):'';$('bHora').value=b.hora||'';
+  const u=id&&ultima(id),p=id&&proxima(id);
+  $('bInfo').textContent=id?'Última limpeza: '+(u?dmy(u):'—')+' · Próxima: '+(p?dmy(p):'—')+(b.pes?' · Orçamento: '+R(num(b.pes)*num(cfg.preco)):''):'';
+  $('bMore').hidden=!id;abrir('dBoat')}
+function lerBoat(){return{nome:$('bNome').value.trim(),cli:$('bCli').value.trim(),doc:$('bDoc').value.trim(),tel:$('bTel').value.trim(),marina:$('bMar').value.trim(),vaga:$('bVaga').value.trim(),pes:num($('bPes').value)||'',hora:$('bHora').value}}
+function salvarBoat(){const v=lerBoat();if(!v.nome){toast('Falta o nome da embarcação');$('bNome').focus();return null}
+  let b=boat(curB);if(b)Object.assign(b,v);else{b=Object.assign({id:uid()},v);barcos.push(b);curB=b.id}
+  saveB();renderAll();return b}
+$('fBoat').onsubmit=e=>{e.preventDefault();const novo=!curB,b=salvarBoat();if(!b)return;$('dBoat').close();toast(novo?b.nome+' cadastrado':'Salvo')};
+$('bAgendar').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();abrirServ(null,{b:b.id})};
+$('bHoje').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();limpezaAvulsa(b.id)};
+$('bOrc').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();orcDe(b.id);irPara(3,true)};
+$('bDel').onclick=()=>{const b=boat(curB);if(!b)return;const n=doBarco(b.id).length;
+  if(!confirm('Excluir '+b.nome+(n?' e as '+n+' limpezas dele na agenda e no histórico':'')+'?'))return;
+  const bb=JSON.stringify(barcos),ss=JSON.stringify(serv);
+  barcos=barcos.filter(x=>x.id!==b.id);serv=serv.filter(x=>x.b!==b.id);saveB();saveS();$('dBoat').close();renderAll();
+  toast(b.nome+' excluído',()=>{barcos=JSON.parse(bb);serv=JSON.parse(ss);saveB();saveS();renderAll()})};
+
+// serviço (agendar, remarcar, concluir, excluir)
+let curS=null;
+function abrirServ(id,pre){const s=serv.find(x=>x.id===id);curS=s?s.id:null;pre=pre||{};
+  if(!barcos.length&&!s){toast('Cadastre um barco primeiro');irPara(2,true);setTimeout(()=>abrirBoat(null),350);return}
+  $('sBoat').innerHTML=(s||pre.b?'':'<option value="">Escolha o barco</option>')+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+b.id+'">'+esc(b.nome)+(b.marina?' · '+esc(b.marina):'')+'</option>').join('');
+  const bid=s?s.b:pre.b||'';$('sBoat').value=bid;
+  $('sData').value=s?s.d:pre.d||hoje();$('sHora').value=s?s.h||'':(boat(bid)||{}).hora||'08:00';$('sObs').value=s?s.obs||'':'';
+  $('sTitle').textContent=s?(s.st==='f'?'Limpeza feita':'Limpeza prevista'):'Agendar limpeza';
+  $('sSub').textContent=s?bName(s.b):'';
+  $('sMore').hidden=!s;$('sDone').hidden=!s||s.st!=='p';$('sIcs').hidden=!s||s.st!=='p';
+  $('sDel').textContent=s&&s.st==='f'?'Excluir do histórico':'Excluir';
+  abrir('dServ')}
+$('sBoat').onchange=()=>{const b=boat($('sBoat').value);if(b&&b.hora&&!curS)$('sHora').value=b.hora};
+$('fServ').onsubmit=e=>{e.preventDefault();const b=$('sBoat').value,d=$('sData').value;if(!b){toast('Escolha o barco');return}if(!d){toast('Escolha a data');return}
+  let s=serv.find(x=>x.id===curS);const v={b:b,d:d,h:$('sHora').value,obs:$('sObs').value.trim()};
+  if(s)Object.assign(s,v);else serv.push(s=Object.assign({id:uid(),st:'p'},v));
+  saveS();$('dServ').close();renderAll();toast((curS?'Salvo: ':'Agendado: ')+bName(b)+' em '+dm(d))};
+$('sDone').onclick=()=>{const id=curS;$('dServ').close();concluir(id)};
+$('sIcs').onclick=()=>{const s=serv.find(x=>x.id===curS);if(s)baixar(ics([s]),'Limpeza '+bName(s.b)+' '+dm(s.d).replace('/','-')+'.ics','text/calendar')};
+$('sDel').onclick=()=>{const s=serv.find(x=>x.id===curS);if(!s)return;const antes=JSON.stringify(serv);serv=serv.filter(x=>x.id!==s.id);saveS();$('dServ').close();renderAll();
+  toast('Excluído',()=>{serv=JSON.parse(antes);saveS();renderAll()})};
+
+// ---------- 4. Orçamento & PDF ----------
+const ESCOPO=['Casco','Hélice','Leme','Eixo','Bow thruster','Estabilizadores'],ESC0=[1,1,1,1,0,0];
+const XTRAS=['Troca de ânodos','Polimento de hélice','Limpeza de linha d\'água','Inspeção com fotos'];
+let orc=null;
+function orcNovo(){return{b:'',escopo:ESC0.slice(),extras:[],plano:false,desc:'',pes:'',preco:nPreco(),val:String(cfg.validade||15),pag:cfg.pag||'',obs:''}}
+const nPreco=()=>String(num(cfg.preco)||15).replace('.',',');
+function orcDe(bid){orc=orcNovo();orc.b=bid;renderOrc(true)}
+function fillOrcBoat(){const b=boat(orc.b);$('oNew').hidden=!!b;if(b)$('oPes').value=b.pes?nPes(b.pes):''}
+function renderOrc(full){
+  $('oBoat').innerHTML='<option value="">Novo cliente (digitar)</option>'+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+b.id+'">'+esc(b.nome)+(b.pes?' · '+nPes(b.pes)+' pés':'')+'</option>').join('');
+  if(orc.b&&!boat(orc.b))orc.b='';$('oBoat').value=orc.b;
+  if(full){fillOrcBoat();if(!orc.b)['oNome','oCli','oDoc','oTel','oMar','oVaga','oPes'].forEach(i=>$(i).value='');
+    $('oPreco').value=orc.preco;$('oDesc').value=orc.desc;$('oVal').value=orc.val;$('oPag').value=orc.pag;$('oObs').value=orc.obs;
+    $('oScope').innerHTML=ESCOPO.map((t,i)=>'<label class="check"><input type="checkbox" data-sc="'+i+'"'+(orc.escopo[i]?' checked':'')+'> '+t+'</label>').join('');
+    renderExtras()}
+  $('oPlano').setAttribute('aria-checked',orc.plano);calcOrc()}
+function renderExtras(){$('oChips').innerHTML=XTRAS.map(t=>'<button type="button" class="chip" data-x="'+esc(t)+'" aria-pressed="'+orc.extras.some(x=>x.d===t)+'">'+esc(t)+'</button>').join('');
+  $('oExtras').innerHTML=orc.extras.map((x,i)=>'<div class="xrow"><input data-xi="'+i+'" data-k="d" value="'+esc(x.d)+'" placeholder="Serviço extra" aria-label="Serviço extra"><input data-xi="'+i+'" data-k="v" value="'+esc(x.v)+'" inputmode="decimal" placeholder="R$" aria-label="Valor"><button type="button" class="x" data-xdel="'+i+'" aria-label="Remover">×</button></div>').join('')}
+function contas(){const pes=num($('oPes').value),preco=num($('oPreco').value),base=pes*preco,q=orc.plano?2:1;
+  const extras=orc.extras.filter(x=>x.d||num(x.v)).map(x=>({d:x.d||'Serviço extra',v:num(x.v)})),sx=extras.reduce((a,x)=>a+x.v,0);
+  const sub=base*q+sx,dr=String(orc.desc).trim();let desc=0,dpct=0;
+  if(/%$/.test(dr)){dpct=num(dr.slice(0,-1));desc=sub*dpct/100}else desc=num(dr);
+  desc=Math.min(desc,sub);return{pes,preco,base,q,extras,sx,sub,desc,dpct,total:sub-desc}}
+function calcOrc(){const c=contas();$('oTotal').textContent=R(c.total)+(orc.plano?' /mês':'');$('oTotBtn').textContent=c.total?' · '+R(c.total):'';
+  const L=[];if(c.pes)L.push([nPes(c.pes)+' pés × '+R(c.preco),R(c.base)]);
+  if(orc.plano&&c.pes)L.push(['Plano mensal: 2 limpezas',R(c.base*2)]);
+  c.extras.forEach(x=>L.push([x.d,R(x.v)]));
+  if(c.desc)L.push(['Desconto'+(c.dpct?' '+String(c.dpct).replace('.',',')+'%':''),'− '+R(c.desc)]);
+  $('oLines').innerHTML=L.length?L.map(l=>'<li><span>'+esc(l[0])+'</span><span>'+l[1]+'</span></li>').join(''):'<li><span>Informe o tamanho em pés</span><span></span></li>'}
+$('oBoat').onchange=()=>{orc.b=$('oBoat').value;fillOrcBoat();if(!orc.b)['oNome','oCli','oDoc','oTel','oMar','oVaga','oPes'].forEach(i=>$(i).value='');calcOrc()};
+['oPes','oPreco'].forEach(i=>$(i).oninput=calcOrc);
+$('oDesc').oninput=()=>{orc.desc=$('oDesc').value;calcOrc()};
+$('oVal').oninput=()=>orc.val=$('oVal').value;$('oPag').oninput=()=>orc.pag=$('oPag').value;$('oObs').oninput=()=>orc.obs=$('oObs').value;
+$('oScope').onchange=e=>{const i=e.target.dataset.sc;if(i!=null)orc.escopo[+i]=e.target.checked?1:0};
+$('oChips').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const t=b.dataset.x,k=orc.extras.findIndex(x=>x.d===t);
+  if(k>=0)orc.extras.splice(k,1);else orc.extras.push({d:t,v:''});renderExtras();calcOrc();
+  if(k<0){const ins=$('oExtras').querySelectorAll('[data-k=v]');const last=ins[ins.length-1];if(last)last.focus()}};
+$('oAddX').onclick=()=>{orc.extras.push({d:'',v:''});renderExtras();const ins=$('oExtras').querySelectorAll('[data-k=d]');ins[ins.length-1].focus()};
+$('oExtras').oninput=e=>{const i=e.target.dataset.xi;if(i==null)return;orc.extras[+i][e.target.dataset.k]=e.target.value;calcOrc();
+  if(e.target.dataset.k==='d')$('oChips').querySelectorAll('[data-x]').forEach(b=>b.setAttribute('aria-pressed',orc.extras.some(x=>x.d===b.dataset.x)))};
+$('oExtras').onclick=e=>{const b=e.target.closest('[data-xdel]');if(!b)return;orc.extras.splice(+b.dataset.xdel,1);renderExtras();calcOrc()};
+$('oPlano').onclick=()=>{orc.plano=!orc.plano;$('oPlano').setAttribute('aria-checked',orc.plano);calcOrc()};
+$('oClear').onclick=()=>{orc=orcNovo();renderOrc(true);$('pg3').scrollTop=0};
+function cliente(){const b=boat(orc.b);if(b)return Object.assign({},b,{pes:num($('oPes').value)||b.pes});
+  return{nome:$('oNome').value.trim(),cli:$('oCli').value.trim(),doc:$('oDoc').value.trim(),tel:$('oTel').value.trim(),marina:$('oMar').value.trim(),vaga:$('oVaga').value.trim(),pes:num($('oPes').value)||''}}
+// aprovado: guarda o barco (se for novo) e abre o agendamento
+$('oAprov').onclick=()=>{const c=cliente();if(!c.nome){toast('Falta o nome da embarcação');$('oNome').focus();return}
+  let b=boat(orc.b);
+  if(b){if(c.pes&&c.pes!==b.pes){b.pes=c.pes;saveB()}}
+  else{b=Object.assign({id:uid(),hora:''},c);barcos.push(b);saveB();orc.b=b.id;renderOrc(false);fillOrcBoat();toast(b.nome+' cadastrado nos barcos')}
+  renderAll();abrirServ(null,{b:b.id,d:addDays(hoje(),1)})};
+
+function pdfOrc(){
+  const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
+  const c=contas(),k=cliente(),doc=new J({unit:'mm',format:'a4'}),L=18,Rt=192,W=Rt-L,hojeS=hoje();
+  cfg.seq=(+cfg.seq||0)+1;saveC();const nro=String(cfg.seq).padStart(4,'0');
+  const SEA=[11,59,74],INK=[11,37,48],MUTE=[91,112,122],LINE=[221,230,234],SOFT=[244,247,248];
+  // cabeçalho
+  doc.setFillColor(...SEA);doc.rect(0,0,210,40,'F');
+  let x=L;
+  if(cfg.logo){try{doc.setFillColor(255,255,255);doc.roundedRect(L,8,24,24,3,3,'F');const p=doc.getImageProperties(cfg.logo),s=Math.min(21/p.width,21/p.height);
+    doc.addImage(cfg.logo,'PNG',L+12-p.width*s/2,20-p.height*s/2,p.width*s,p.height*s);x=L+29}catch(e){}}
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(15);
+  doc.text(doc.splitTextToSize(cfg.nome||'Limpeza de Casco por Mergulho',112-(x-L))[0],x,17);
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+  const hl=[cfg.doc&&(digits(cfg.doc).length>11?'CNPJ ':'CPF ')+cfg.doc,cfg.tel&&'WhatsApp '+cfg.tel].filter(Boolean);
+  hl.forEach((t,i)=>doc.text(t,x,23.5+i*5));
+  doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('ORÇAMENTO',Rt,17,{align:'right'});
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.text('Nº '+nro,Rt,23.5,{align:'right'});doc.text(dmy(hojeS),Rt,28.5,{align:'right'});
+  doc.setTextColor(...INK);
+  let y=52;
+  const titulo=t=>{doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(17,86,107);doc.text(t.toUpperCase(),L,y);doc.setDrawColor(...SEA);doc.setLineWidth(.5);doc.line(L,y+1.8,Rt,y+1.8);doc.setTextColor(...INK);y+=8};
+  // dados do cliente
+  titulo('Dados do cliente');
+  const campos=[['Embarcação',k.nome],['Proprietário / Empresa',k.cli],[digits(k.doc).length>11?'CNPJ':'CPF / CNPJ',k.doc],['Telefone / WhatsApp',k.tel],['Marina',k.marina],['Píer / Vaga',k.vaga],['Tamanho',k.pes?nPes(k.pes)+' pés':'']].filter(f=>f[1]);
+  const colW=W/2;
+  campos.forEach((f,i)=>{const cx=L+(i%2)*colW,cy=y+Math.floor(i/2)*11;doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MUTE);doc.text(f[0],cx,cy);
+    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...INK);doc.text(doc.splitTextToSize(String(f[1]),colW-4)[0],cx,cy+4.8)});
+  y+=Math.ceil(campos.length/2)*11+5;
+  // escopo
+  titulo('Escopo do serviço');
+  const esc0=ESCOPO.filter((t,i)=>orc.escopo[i]).map(t=>t.toLowerCase());
+  const lista=esc0.length?esc0.slice(0,-1).join(', ')+(esc0.length>1?' e ':'')+esc0[esc0.length-1]:'casco';
+  doc.setFont('helvetica','normal');doc.setFontSize(10.5);
+  const linhas=doc.splitTextToSize('Limpeza subaquática por mergulho de '+lista+(orc.escopo[4]||orc.escopo[5]?' (quando aplicável)':'')+', com remoção de cracas, limo e incrustações.'+(orc.plano?' Plano mensal com 2 limpezas no mês, uma a cada 15 dias.':''),W);
+  doc.text(linhas,L,y);y+=linhas.length*5+6;
+  // valores
+  titulo('Valores');
+  const rows=[];
+  if(c.pes)rows.push(['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),orc.plano?'2×':'1×',R(c.base*c.q)]);
+  c.extras.forEach(e=>rows.push([e.d,'1×',R(e.v)]));
+  if(c.desc)rows.push(['Desconto'+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','− '+R(c.desc)]);
+  doc.setFillColor(...SOFT);doc.rect(L,y-4.5,W,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
+  doc.text('DESCRIÇÃO',L+2,y);doc.text('QTD.',Rt-42,y,{align:'right'});doc.text('VALOR',Rt-2,y,{align:'right'});y+=8;
+  doc.setTextColor(...INK);doc.setFontSize(10.5);
+  rows.forEach(r=>{doc.setFont('helvetica','normal');const t=doc.splitTextToSize(r[0],W-56);doc.text(t,L+2,y);doc.text(r[1],Rt-42,y,{align:'right'});doc.text(r[2],Rt-2,y,{align:'right'});
+    y+=t.length*5+2;doc.setDrawColor(...LINE);doc.setLineWidth(.25);doc.line(L,y-3.5,Rt,y-3.5);y+=2});
+  doc.setFillColor(...SEA);doc.roundedRect(L,y-2,W,14,2,2,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(12);
+  doc.text(orc.plano?'TOTAL MENSAL':'TOTAL',L+5,y+7);doc.setFontSize(17);doc.text(R(c.total),Rt-5,y+7.4,{align:'right'});doc.setTextColor(...INK);y+=24;
+  // condições
+  titulo('Condições');
+  const val=Math.max(1,Math.round(num(orc.val))||15);
+  const cond=[['Data do orçamento',dmy(hojeS)],['Validade',val+' dias (até '+dmy(addDays(hojeS,val))+')'],['Pagamento',orc.pag||'PIX / transferência'],cfg.pix&&['Chave PIX',cfg.pix]].filter(Boolean);
+  cond.forEach(f=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...MUTE);doc.text(f[0],L,y);doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize(String(f[1]),W-48)[0],L+46,y);y+=6.5});
+  if(orc.obs.trim()){y+=2;doc.setFont('helvetica','normal');doc.setFontSize(10);const o=doc.splitTextToSize('Observações: '+orc.obs.trim(),W);doc.text(o,L,y);y+=o.length*5}
+  // rodapé
+  doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(L,282,Rt,282);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
+  doc.text([cfg.nome,cfg.tel&&'WhatsApp '+cfg.tel].filter(Boolean).join(' · ')||'Limpeza de casco por mergulho',L,287);doc.text('Orçamento Nº '+nro,Rt,287,{align:'right'});
+  return{data:doc.output('arraybuffer'),nome:'Orçamento '+nro+' - '+(k.nome||'barco').replace(/[\\/:*?"<>|]/g,'')+'.pdf'}}
+let dlNs=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dlNs=n}).catch(()=>{})}catch(e){}
+function baixar(data,nome,tipo){
+  if(dlNs){dlNs.save({filename:nome,data:new Blob([data],{type:tipo})}).then(()=>toast('Arquivo salvo')).catch(e=>{if(!e||e.code!=='declined')toast('Não consegui salvar o arquivo aqui')});return}
+  const f=new File([data],nome,{type:tipo});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+$('oPdf').onclick=()=>{const c=contas();if(!c.pes){toast('Informe o tamanho em pés');$('oPes').focus();return}
+  if(!cliente().nome){toast('Falta o nome da embarcação');$('oNome').focus();return}
+  const r=pdfOrc();if(!r){toast('Gerador de PDF ainda carregando, tente de novo');return}baixar(r.data,r.nome,'application/pdf')};
+
+// ---------- ajustes ----------
+let logoTmp='';
+$('gear').onclick=()=>{$('cNome').value=cfg.nome;$('cDoc').value=cfg.doc;$('cTel').value=cfg.tel;$('cPix').value=cfg.pix;$('cPreco').value=nPreco();$('cInt').value=intervalo();$('cVal').value=cfg.validade;$('cPag').value=cfg.pag;
+  logoTmp=cfg.logo;showLogo();const bk=lsGet('bk');$('bkInfo').textContent=bk?'Último backup: '+dmy(bk):'Nenhum backup ainda.';abrir('dCfg')};
+function showLogo(){$('cLogoImg').hidden=!logoTmp;$('cLogoDel').hidden=!logoTmp;if(logoTmp)$('cLogoImg').src=logoTmp}
+$('cLogo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
+  im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
+    cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);logoTmp=cv.toDataURL('image/png');URL.revokeObjectURL(u);showLogo()};
+  im.onerror=()=>toast('Não consegui abrir essa imagem');im.src=u};
+$('cLogoDel').onclick=()=>{logoTmp='';showLogo()};
+$('fCfg').onsubmit=e=>{e.preventDefault();const velho=nPreco();
+  Object.assign(cfg,{nome:$('cNome').value.trim(),doc:$('cDoc').value.trim(),tel:$('cTel').value.trim(),pix:$('cPix').value.trim(),preco:num($('cPreco').value)||15,intervalo:Math.max(1,Math.round(num($('cInt').value))||15),validade:Math.max(1,Math.round(num($('cVal').value))||15),pag:$('cPag').value.trim(),logo:logoTmp});
+  saveC();if($('oPreco').value===velho){orc.preco=nPreco();$('oPreco').value=orc.preco}if(!orc.pag)$('oPag').value=orc.pag=cfg.pag;
+  $('dCfg').close();renderAll();toast('Ajustes salvos')};
+$('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:barcos,serv:serv}),'Backup Casco '+hoje()+'.json','application/json');lsSet('bk',hoje());$('bkInfo').textContent='Último backup: '+dmy(hoje())};
+const lerTexto=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
+$('bkLoad').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lerTexto(f).then(t=>{const a=JSON.parse(t);if(!a||a.app!=='casco'||!Array.isArray(a.barcos))throw 0;
+  if(!confirm('Trocar os dados deste celular pelos do backup ('+a.barcos.length+' barcos)?'))return;
+  cfg=Object.assign({},CFG,a.cfg);barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];saveC();saveB();saveS();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')}).catch(()=>toast('Arquivo de backup inválido'))};
+
+// ---------- abas e folhas ----------
+function abrir(id){const d=$(id);try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
+const pages=$('pages'),tabs=[...document.querySelectorAll('.tab')],calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let atual=0;
+function irPara(i,suave){i=Math.max(0,Math.min(3,i));pages.scrollTo({left:i*pages.clientWidth,behavior:suave&&!calmo?'smooth':'auto'})}
+function marcarAba(i){atual=i;tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1})}
+tabs.forEach((t,i)=>t.onclick=()=>irPara(i,true));
+$('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const i=Math.max(0,Math.min(3,atual+d));irPara(i,true);tabs[i].focus()};
+pages.addEventListener('scroll',()=>{const i=Math.round(pages.scrollLeft/pages.clientWidth);if(i!==atual)marcarAba(i)},{passive:true});
+addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
+
+let dia0=hoje();
+function renderAll(){renderAgenda();renderCal();renderBoats();if(orc)renderOrc(false)}
+function boot(){
+  cfg=Object.assign({},CFG,lsGet('cfg'));barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];
+  orc=orcNovo();renderOrc(true);renderAll();
+  // virou o dia com o app aberto: atualiza a agenda
+  const novoDia=()=>{if(hoje()!==dia0){dia0=hoje();if(sel<dia0)sel=dia0;const t=new Date();vy=t.getFullYear();vm=t.getMonth()}renderAll();avisarHoje()};
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)novoDia()});setInterval(()=>{if(hoje()!==dia0)novoDia()},60000);
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
+boot();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>avisarHoje()).catch(()=>{});
+const sc=document.createElement('script');sc.src='../jspdf.umd.min.js';sc.onload=()=>{$('oPdf').disabled=false};sc.onerror=()=>toast('Não consegui carregar o gerador de PDF. Recarregue a página.');document.head.appendChild(sc);
+}
+</script>
+</body>
+</html>
