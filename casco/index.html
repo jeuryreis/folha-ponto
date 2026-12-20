@@ -426,6 +426,13 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
 </form></dialog>
 
+<!-- confirmação -->
+<dialog id="dAsk"><div class="dlg">
+  <div class="grab" aria-hidden="true"></div>
+  <h2 id="askTxt" style="font-size:21px;line-height:1.3;margin:4px 0 6px"></h2>
+  <div class="acts"><button type="button" class="btn ghost" id="askNo">Cancelar</button><button type="button" class="btn red" id="askYes">Confirmar</button></div>
+</div></dialog>
+
 <div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastUndo" hidden>Desfazer</button></div>
 
 <script>
@@ -473,6 +480,9 @@ function proxima(id){let p='';doBarco(id).forEach(s=>{if(s.st==='p'&&(!p||s.d<p)
 const porHora=(a,b)=>(a.d+(a.h||'99')).localeCompare(b.d+(b.h||'99'));
 const local=b=>b?[b.marina,b.vaga&&('vaga '+b.vaga)].filter(Boolean).join(' · '):'';
 
+// pergunta dentro do app (no lugar do confirm do navegador)
+function pergunta(txt,sim){return new Promise(ok=>{const d=$('dAsk');$('askTxt').textContent=txt;$('askYes').textContent=sim||'Confirmar';
+  const fim=v=>{d.onclose=null;if(d.open)d.close();ok(v)};$('askYes').onclick=()=>fim(true);$('askNo').onclick=()=>fim(false);d.onclose=()=>fim(false);abrir('dAsk')})}
 // toast com desfazer
 let undoFn=null;
 function toast(t,undo){$('toastTxt').textContent=t;undoFn=undo||null;$('toastUndo').hidden=!undo;$('toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>{$('toast').classList.remove('on');undoFn=null},undo?6000:2400)}
@@ -623,10 +633,10 @@ $('bAgendar').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();
 $('bHoje').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();limpezaAvulsa(b.id)};
 $('bOrc').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();orcDe(b.id);irPara(3,true)};
 $('bDel').onclick=()=>{const b=boat(curB);if(!b)return;const n=doBarco(b.id).length;
-  if(!confirm('Excluir '+b.nome+(n?' e as '+n+' limpezas dele na agenda e no histórico':'')+'?'))return;
+  pergunta('Excluir '+b.nome+(n?' e as '+n+' limpezas dele na agenda e no histórico':'')+'?','Excluir').then(sim=>{if(!sim)return;
   const bb=JSON.stringify(barcos),ss=JSON.stringify(serv);
   barcos=barcos.filter(x=>x.id!==b.id);serv=serv.filter(x=>x.b!==b.id);saveB();saveS();$('dBoat').close();renderAll();
-  toast(b.nome+' excluído',()=>{barcos=JSON.parse(bb);serv=JSON.parse(ss);saveB();saveS();renderAll()})};
+  toast(b.nome+' excluído',()=>{barcos=JSON.parse(bb);serv=JSON.parse(ss);saveB();saveS();renderAll()})})};
 
 // serviço (agendar, remarcar, concluir, excluir)
 let curS=null;
@@ -788,8 +798,8 @@ $('fCfg').onsubmit=e=>{e.preventDefault();const velho=nPreco();
 $('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:barcos,serv:serv}),'Backup Casco '+hoje()+'.json','application/json');lsSet('bk',hoje());$('bkInfo').textContent='Último backup: '+dmy(hoje())};
 const lerTexto=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
 $('bkLoad').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lerTexto(f).then(t=>{const a=JSON.parse(t);if(!a||a.app!=='casco'||!Array.isArray(a.barcos))throw 0;
-  if(!confirm('Trocar os dados deste celular pelos do backup ('+a.barcos.length+' barcos)?'))return;
-  cfg=Object.assign({},CFG,a.cfg);barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];saveC();saveB();saveS();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')}).catch(()=>toast('Arquivo de backup inválido'))};
+  return pergunta('Trocar os dados deste celular pelos do backup ('+a.barcos.length+' barcos)?','Restaurar').then(sim=>{if(!sim)return;
+  cfg=Object.assign({},CFG,a.cfg);barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];saveC();saveB();saveS();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')})}).catch(()=>toast('Arquivo de backup inválido'))};
 
 // ---------- abas e folhas ----------
 function abrir(id){const d=$(id);try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
