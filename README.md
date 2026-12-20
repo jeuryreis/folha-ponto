@@ -5,3 +5,12 @@ App de celular para marcar hora extra e gerar a folha de ponto do mês em PDF.
 - Abra o endereço do GitHub Pages no Safari do iPhone e use **Compartilhar → Adicionar à Tela de Início**.
 - As marcações ficam guardadas só no aparelho. Faça backup pela aba **Ajustes**.
 - Funciona sem internet depois da primeira abertura.
+
+# Limpeza de Casco (pasta `casco/`)
+
+App de celular para quem faz limpeza de casco por mergulho: agenda do dia, calendário, cadastro de embarcações e orçamento em PDF (R$ 15,00 por pé).
+
+- Endereço: o mesmo do GitHub Pages, terminando em `/casco/`. Adicione à Tela de Início como o app de ponto.
+- **Concluir limpeza** grava o dia em verde e marca a próxima em azul, 15 dias depois.
+- Lembretes: o sino mostra os avisos do dia. Para ser avisado sem abrir o app, use "Pôr todas as limpezas no calendário do celular" (aviso 2 dias antes e às 07:00 do dia).
+- Dados da empresa, logo, chave PIX e preço por pé ficam no botão de ajustes, no topo da Agenda. Faça backup por lá.
