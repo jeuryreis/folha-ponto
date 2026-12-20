@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir na hora, mesmo sem internet (a bordo).
 // Abre sempre pelo que está guardado e atualiza em segundo plano.
-const C='ponto-v10';
-const FILES=['./','index.html','manifest.json','icon.png?v=2','jspdf.umd.min.js',
+const C='ponto-v11';
+const FILES=['./','index.html','manifest.json','icon.png?v=3','icon-192.png','icon-512.png','jspdf.umd.min.js',
   'fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2',
   'fonts/barlow-condensed-latin-600-normal.woff2','fonts/barlow-condensed-latin-700-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>{})))));self.skipWaiting()});
