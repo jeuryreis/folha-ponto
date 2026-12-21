@@ -295,6 +295,10 @@ body{overflow:hidden}
       <div class="hint">Cada folga que faltar na semana (segunda a domingo) conta como folga trabalhada, paga com o percentual de folga. A semana conta quando termina, no domingo, e só se tiver alguma marcação. Na aba Dias, o título de cada semana mostra quantas folgas faltam. Se a 2ª folga muda de dia, marque "Dia de folga" no dia em que tirar.</div>
     </div>
   </div>
+  <div class="regra">
+    <button type="button" class="sw" id="fab" role="switch" aria-checked="false"><span>Família a bordo<small id="fabsub">Desligada</small></span><i class="tg"></i></button>
+    <div class="cfg" id="fabcfg" hidden><div class="hint">Quando a hora extra passa da meia-noite, o dia é encerrado às 00:00 e as horas que passaram vão para a manhã do mesmo dia, antes do início. Exemplo: 7:00 às 8:00 e 19:00 às 1:40 vira 5:20 às 8:00 e 19:00 às 00:00. A hora extra da manhã é a que termina até as 8:00, antes do trabalho normal (8:00 às 17:00). Se não tiver, o app cria uma terminando às 8:00.</div></div>
+  </div>
   <details class="dados" id="dados">
     <summary>Meus dados na folha <span id="dResumo"></span></summary>
     <form id="form">
@@ -377,7 +381,7 @@ const toMin=s=>{if(!s)return null;const m=String(s).trim().match(/^(-?)(\d{1,3})
 const fmt=v=>{const s=v<0?'-':'';v=Math.abs(Math.round(v));return s+Math.floor(v/60)+':'+pad(v%60)};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const DEF={nome:'',cpf:'',ctps:'',cargo:'Chefe de Convés',emp:'Alcacena',cnpj:'39.341.127/0001-00',jornada:'08:00',folga:2,horarios:true,modo:'extra',salario:'',divisor:220,pHe:50,pSab:50,pDob:100,pNoturno:20,regra2:false,folga2:-1,regra2Ini:''};
+const DEF={nome:'',cpf:'',ctps:'',cargo:'Chefe de Convés',emp:'Alcacena',cnpj:'39.341.127/0001-00',jornada:'08:00',folga:2,horarios:true,modo:'extra',salario:'',divisor:220,pHe:50,pSab:50,pDob:100,pNoturno:20,regra2:false,folga2:-1,regra2Ini:'',fab:false};
 let perfil=Object.assign({},DEF);
 const meses={};           // 'YYYY-MM' -> {dias:{'D':{p:[],he,co,ju,f}}}
 
@@ -421,6 +425,15 @@ function semFolga(y,m){const n=new Date(y,m+1,0).getDate(),hoje=ymd(new Date()),
   return r}
 const sfTot=sf=>sf.reduce((a,x)=>a+x.n,0);
 const sfTxt=n=>n+(n>1?' folgas trabalhadas':' folga trabalhada');
+// Família a bordo: o que passou da meia-noite vai para a manhã do mesmo dia, e o dia fecha às 00:00
+const hhmm=v=>pad(Math.floor(v/60))+':'+pad(v%60);
+function familiaBordo(p){if(!perfil.fab)return 0;let extra=0;
+  for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null||!(b<a)||b===0)continue;extra+=b;p[i+1]='00:00'}
+  if(!extra)return 0;
+  let k=-1;for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a!=null&&b!=null&&a<b&&b<=480){k=i;break}}
+  if(k>=0)p[k]=hhmm(Math.max(0,toMin(p[k])-extra));
+  else p.unshift(hhmm(Math.max(0,480-extra)),'08:00');
+  return extra}
 function jornadaMin(){const v=toMin(perfil.jornada);return v>0?v:480}
 
 function saveMes(k){lsSet('m.'+k,meses[k])}
@@ -455,7 +468,7 @@ function renderTop(){
   const w=worked(src);if(w)h+='<span class="chip tot">'+(open?'Já feito ':'Hoje ')+'<b>'+fmt(w)+'</b></span>';
   if(p.length)h+='<button class="undo" id="undo">Desfazer última</button>';
   $('today').innerHTML=h;
-  const u=$('undo');if(u)u.onclick=()=>{src.p.pop();saveMes(mkey(d.getFullYear(),d.getMonth()));renderAll();toast('Última marcação desfeita')};
+  const u=$('undo');if(u)u.onclick=()=>{if(src.orig){src.p=src.orig;delete src.orig}src.p.pop();saveMes(mkey(d.getFullYear(),d.getMonth()));renderAll();toast('Última marcação desfeita')};
   $('who').textContent=[perfil.nome,perfil.cargo,perfil.emp].filter(Boolean).join(' · ');
 }
 function renderMonth(){
@@ -515,15 +528,19 @@ function renderRegra(){const on=!!perfil.regra2;$('r2').setAttribute('aria-check
   $('fFolga2').value=String(perfil.folga2);$('fR2Ini').value=perfil.regra2Ini||'';
   const dd=perfil.regra2Ini?perfil.regra2Ini.split('-').reverse().join('/'):'';
   $('r2sub').textContent=on?'Ligada'+(dd?' desde '+dd:'')+' · 2 folgas por semana':'Desligada · vale 1 folga por semana'}
-function renderAll(){renderRegra();renderTop();renderMonth()}
+function renderAll(){renderRegra();renderFab();renderTop();renderMonth()}
 
 $('punch').onclick=()=>{
   const b=$('punch');if(b.disabled)return;b.disabled=true;setTimeout(()=>b.disabled=false,3000); // evita marcar duas vezes sem querer
   const d=openDay(),o=dia(d),t=new Date(),hm=pad(t.getHours())+':'+pad(t.getMinutes());
-  o.p.push(hm);saveMes(mkey(d.getFullYear(),d.getMonth()));
+  delete o.orig;o.p.push(hm);let fb=0;
+  if(o.p.length%2===0&&perfil.fab){const antes=o.p.slice();fb=familiaBordo(o.p);if(fb)o.orig=antes}
+  saveMes(mkey(d.getFullYear(),d.getMonth()));
   if(d.getFullYear()!==vy||d.getMonth()!==vm){vy=d.getFullYear();vm=d.getMonth()}
-  renderAll();toast((o.p.length%2?'Hora extra iniciada':'Hora extra encerrada')+' às '+hm);
+  renderAll();toast(fb?'Família a bordo: dia fechado às 00:00, '+fmt(fb)+' foram para a manhã':(o.p.length%2?'Hora extra iniciada':'Hora extra encerrada')+' às '+hm);
 };
+function renderFab(){const on=!!perfil.fab;$('fab').setAttribute('aria-checked',on);$('fabcfg').hidden=!on;$('fabsub').textContent=on?'Ligada · passou da meia-noite, vai para a manhã':'Desligada'}
+$('fab').onclick=()=>{perfil.fab=!perfil.fab;savePerfil();renderAll();toast(perfil.fab?'Família a bordo ligada':'Família a bordo desligada')};
 $('r2').onclick=()=>{perfil.regra2=!perfil.regra2;if(perfil.regra2&&!perfil.regra2Ini)perfil.regra2Ini=segDoMes();savePerfil();renderAll();toast(perfil.regra2?'Regra de 2 folgas ligada':'Regra de 2 folgas desligada')};
 $('fFolga2').onchange=()=>{perfil.folga2=+$('fFolga2').value;savePerfil();renderAll();toast('2ª folga salva')};
 $('fR2Ini').onchange=()=>{perfil.regra2Ini=$('fR2Ini').value;savePerfil();renderAll();toast('Data salva')};
@@ -581,10 +598,11 @@ $('dform').onsubmit=e=>{e.preventDefault();const k=mkey(vy,vm),m=mes(k);
   const co=$('dCo').value.trim();
   if(co&&!(toMin(co)>=0)){toast('Use horas no formato 2:30');return}
   const ps=readPairs();if(readPairs.erro){toast(readPairs.erro);return}
+  const fb=familiaBordo(ps);
   const f=$('dFolga').checked,o={p:ps,co:co,ju:$('dJu').value.trim()};
   if(f!==folgaPadrao(vy,vm,cur))o.f=f;
   const fe=$('dFer').checked;if(fe!==ferNac(vy,vm,cur))o.fe=fe;
-  m.dias[cur]=o;saveMes(k);$('dlg').close();renderAll();toast('Dia '+cur+' salvo')};
+  m.dias[cur]=o;saveMes(k);$('dlg').close();renderAll();toast(fb?'Dia '+cur+' salvo · '+fmt(fb)+' depois da meia-noite foram para a manhã':'Dia '+cur+' salvo')};
 
 // PDF igual à folha em papel
 function pdf(){
