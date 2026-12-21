@@ -406,10 +406,13 @@ function horaBase(){const s=money(perfil.salario),dv=num(perfil.divisor,220)||22
 function calc(y,m,d,o){const r={D:0,N:0,pct:0,val:0,vn:0};if(toMin(o.co))return r;
   const p=ef(o),dob=isFolga(y,m,d,o)||isFer(y,m,d,o),sab=new Date(y,m,d).getDay()===6;
   r.pct=dob?num(perfil.pDob,100):sab?num(perfil.pSab,50):num(perfil.pHe,50);
-  for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;
+  for(const [a,b] of blocos(p)){
     let full=false;for(let t=a;t<b;t++){const h=t%1440,noite=h>=1320||h<300;if(h===1320&&t+420<=b)full=true;if(noite||(full&&h>=300&&h<1320&&t>=1440))r.N++;else r.D++}}
   const hb=horaBase(),f=1+r.pct/100;const pn=num(perfil.pNoturno,20)/100;r.vn=r.N/52.5*hb*pn*f;r.val=r.D/60*hb*f+r.N/52.5*hb*(1+pn)*f;return r}
-function worked(o){let t=0;const p=ef(o);for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;t+=b-a}return t}
+// pares início/fim em minutos, juntando os que se sobrepõem (o mesmo minuto não conta duas vezes)
+function blocos(p){const r=[];for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;if(b>a)r.push([a,b])}
+  r.sort((x,y)=>x[0]-y[0]);const j=[];r.forEach(x=>{const u=j[j.length-1];if(u&&x[0]<=u[1])u[1]=Math.max(u[1],x[1]);else j.push(x.slice())});return j}
+function worked(o){return blocos(ef(o)).reduce((t,x)=>t+x[1]-x[0],0)}
 function heOf(y,m,d,o){return toMin(o.co)?0:worked(o)}
 
 // semanas (segunda a domingo) já terminadas, sem nenhum dia de folga: folga trabalhada.
@@ -426,8 +429,8 @@ function semFolga(y,m){const n=new Date(y,m+1,0).getDate(),hoje=ymd(new Date()),
 const sfTot=sf=>sf.reduce((a,x)=>a+x.n,0);
 const sfTxt=n=>n+(n>1?' folgas trabalhadas':' folga trabalhada');
 // Família a bordo: o dia fecha às 00:00 e o que passou da meia-noite vai para o dia seguinte, antes das 8:00.
-// Fica guardado no dia seguinte (fb, em minutos) e entra na hora extra da manhã dele (a que termina até as 8:00);
-// se não tiver, conta a hora extra das 7:00 às 8:00 com essas horas antes (1:40 vira 5:20 às 8:00).
+// Fica guardado no dia seguinte (fb, em minutos) e entra na hora extra da manhã dele (a que começa antes das 8:00);
+// se não tiver, entra antes da hora extra das 7:00 às 8:00 (1:40 vira 5:20 às 8:00); em folga ou feriado, termina às 8:00 (6:20 às 8:00).
 const hhmm=v=>pad(Math.floor(v/60))+':'+pad(v%60);
 function familiaBordo(p,forca){if(!perfil.fab&&!forca)return 0;let extra=0;
   for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null||!(b<a)||b===0)continue;extra+=b;p[i+1]='00:00'}
@@ -445,8 +448,9 @@ function passaAmanha(y,m,d,extra){const t=new Date(y,m,d+1),o=dia(t);o.fb=extra;
 // marcações do dia já com as horas que vieram da noite anterior
 function ef(o){const p=(o.p||[]).slice(),c=+o.fb||0;if(!c&&o.a7!==1)return p;
   for(let i=0;i<p.length;i+=2){const a=toMin(p[i]),b=i+1<p.length?toMin(p[i+1]):null;if(a==null)continue;
-    if(i+1<p.length?(b!=null&&a<b&&b<=480):a<480){if(c)p[i]=hhmm(Math.max(0,a-c));return p}}
-  return [hhmm(Math.max(0,420-c)),'08:00'].concat(p)}
+    if(i+1<p.length?(b!=null&&a<b&&a<480):a<480){if(c)p[i]=hhmm(Math.max(0,a-c));return p}}
+  // 7:00 às 8:00 só nos dias de trabalho (a7=1); em folga e feriado entram só as horas da noite, terminando às 8:00
+  const ini=o.a7===1?420:480;return [hhmm(Math.max(0,ini-c)),'08:00'].concat(p)}
 // Família a bordo ligada: todo dia de trabalho, desde que ligou, começa às 7:00 (hora extra 7:00 às 8:00 sozinha).
 // Fica marcado no dia (a7=1); a7=0 quando o dia vira folga ou feriado, para não voltar.
 function marcarA7(){if(!perfil.fab)return;const hoje=new Date();if(!perfil.fabIni){perfil.fabIni=ymd(hoje);savePerfil()}
