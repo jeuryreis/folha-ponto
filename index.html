@@ -297,7 +297,7 @@ body{overflow:hidden}
   </div>
   <div class="regra">
     <button type="button" class="sw" id="fab" role="switch" aria-checked="false"><span>Família a bordo<small id="fabsub">Desligada</small></span><i class="tg"></i></button>
-    <div class="cfg" id="fabcfg" hidden><div class="hint">Quando a hora extra passa da meia-noite, o dia é encerrado às 00:00 e as horas que passaram vão para o dia seguinte, antes das 8:00. Exemplo: dia 20 das 19:00 à 1:40 fica 19:00 às 00:00, e o dia 21 ganha 1:40 antes das 8:00 (7:00 às 8:00 vira 5:20 às 8:00). Se o dia 21 não tiver hora extra de manhã, entra 6:20 às 8:00. O trabalho normal é das 8:00 às 17:00, e no sábado das 8:00 às 12:00. Ao ligar, os dias já marcados com a justificativa Família a bordo são corrigidos, e todo dia corrigido recebe essa justificativa. Com a opção desligada, a regra vale só nos dias com a justificativa Família a bordo.</div></div>
+    <div class="cfg" id="fabcfg" hidden><div class="hint">Quando a hora extra passa da meia-noite, o dia é encerrado às 00:00 e as horas que passaram vão para o dia seguinte, antes das 8:00. Exemplo: dia 20 das 19:00 à 1:40 fica 19:00 às 00:00, e o dia 21 ganha 1:40 antes das 8:00 (7:00 às 8:00 vira 5:20 às 8:00). Se você não marcar a manhã do dia 21, o app já conta 7:00 às 8:00 e soma essas horas: fica 5:20 às 8:00. O trabalho normal é das 8:00 às 17:00, e no sábado das 8:00 às 12:00. Ao ligar, os dias já marcados com a justificativa Família a bordo são corrigidos, e todo dia corrigido recebe essa justificativa. Com a opção desligada, a regra vale só nos dias com a justificativa Família a bordo.</div></div>
   </div>
   <details class="dados" id="dados">
     <summary>Meus dados na folha <span id="dResumo"></span></summary>
@@ -427,7 +427,7 @@ const sfTot=sf=>sf.reduce((a,x)=>a+x.n,0);
 const sfTxt=n=>n+(n>1?' folgas trabalhadas':' folga trabalhada');
 // Família a bordo: o dia fecha às 00:00 e o que passou da meia-noite vai para o dia seguinte, antes das 8:00.
 // Fica guardado no dia seguinte (fb, em minutos) e entra na hora extra da manhã dele (a que termina até as 8:00);
-// se não tiver, vira uma hora extra terminando às 8:00.
+// se não tiver, conta a hora extra das 7:00 às 8:00 com essas horas antes (1:40 vira 5:20 às 8:00).
 const hhmm=v=>pad(Math.floor(v/60))+':'+pad(v%60);
 function familiaBordo(p,forca){if(!perfil.fab&&!forca)return 0;let extra=0;
   for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null||!(b<a)||b===0)continue;extra+=b;p[i+1]='00:00'}
@@ -446,7 +446,7 @@ function passaAmanha(y,m,d,extra){const t=new Date(y,m,d+1),o=dia(t);o.fb=extra;
 function ef(o){const p=(o.p||[]).slice(),c=+o.fb||0;if(!c)return p;
   for(let i=0;i<p.length;i+=2){const a=toMin(p[i]),b=i+1<p.length?toMin(p[i+1]):null;if(a==null)continue;
     if(i+1<p.length?(b!=null&&a<b&&b<=480):a<480){p[i]=hhmm(Math.max(0,a-c));return p}}
-  return [hhmm(Math.max(0,480-c)),'08:00'].concat(p)}
+  return [hhmm(Math.max(0,420-c)),'08:00'].concat(p)}
 function jornadaMin(){const v=toMin(perfil.jornada);return v>0?v:480}
 
 function saveMes(k){lsSet('m.'+k,meses[k])}
