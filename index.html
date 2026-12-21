@@ -297,7 +297,7 @@ body{overflow:hidden}
   </div>
   <div class="regra">
     <button type="button" class="sw" id="fab" role="switch" aria-checked="false"><span>Família a bordo<small id="fabsub">Desligada</small></span><i class="tg"></i></button>
-    <div class="cfg" id="fabcfg" hidden><div class="hint">Quando a hora extra passa da meia-noite, o dia é encerrado às 00:00 e as horas que passaram vão para a manhã do mesmo dia, antes do início. Exemplo: 7:00 às 8:00 e 19:00 às 1:40 vira 5:20 às 8:00 e 19:00 às 00:00. Sem hora extra de manhã, entra antes das 8:00.</div></div>
+    <div class="cfg" id="fabcfg" hidden><div class="hint">Quando a hora extra passa da meia-noite, o dia é encerrado às 00:00 e as horas que passaram vão para a manhã do mesmo dia, antes do início. Exemplo: 7:00 às 8:00 e 19:00 às 1:40 vira 5:20 às 8:00 e 19:00 às 00:00. A hora extra da manhã é a que termina até as 8:00, antes do trabalho normal (8:00 às 17:00). Se não tiver, o app cria uma terminando às 8:00.</div></div>
   </div>
   <details class="dados" id="dados">
     <summary>Meus dados na folha <span id="dResumo"></span></summary>
@@ -430,7 +430,7 @@ const hhmm=v=>pad(Math.floor(v/60))+':'+pad(v%60);
 function familiaBordo(p){if(!perfil.fab)return 0;let extra=0;
   for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null||!(b<a)||b===0)continue;extra+=b;p[i+1]='00:00'}
   if(!extra)return 0;
-  let k=-1;for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a!=null&&b!=null&&a<b&&b<=720){k=i;break}}
+  let k=-1;for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a!=null&&b!=null&&a<b&&b<=480){k=i;break}}
   if(k>=0)p[k]=hhmm(Math.max(0,toMin(p[k])-extra));
   else p.unshift(hhmm(Math.max(0,480-extra)),'08:00');
   return extra}
