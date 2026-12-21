@@ -361,7 +361,7 @@ body{overflow:hidden}
     <label class="check"><input type="checkbox" id="dFer"> Feriado</label>
   </div>
   <label for="dCo">Compensação</label><input id="dCo" placeholder="0:00">
-  <div class="hint" id="dHint"></div>
+  <div class="hint" id="dFb" hidden></div><div class="hint" id="dHint"></div>
   <label for="dJu">Justificativa</label>
   <div class="opts" id="opts"></div>
   <textarea id="dJu" maxlength="120" placeholder="Toque nas opções acima ou escreva"></textarea>
@@ -568,7 +568,7 @@ $('form').onsubmit=e=>{e.preventDefault();
   savePerfil();renderAll();renderForm();$('dados').open=false;toast('Dados salvos')};
 
 // editor do dia
-let cur=null;
+let cur=null,curFb=0;
 function pairRow(a,b){const r=document.createElement('div');r.className='pair';r.innerHTML='<input type="time" aria-label="Início"><span class="a">até</span><input type="time" aria-label="Fim"><button type="button" class="x" aria-label="Remover">×</button>';const i=r.querySelectorAll('input');i[0].value=a||'';i[1].value=b||'';r.querySelector('.x').onclick=()=>{r.remove();hint()};i[0].oninput=i[1].oninput=hint;return r}
 // lê os pares início/fim; só o último pode ficar sem fim (hora extra ainda aberta)
 function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelectorAll('.pair')].map(r=>[...r.querySelectorAll('input')].map(i=>i.value)).filter(x=>x[0]||x[1]);
@@ -576,11 +576,12 @@ function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelec
     if(!x[1]&&k<rows.length-1){erro='Falta o fim de uma hora extra';return}
     p.push(x[0]);if(x[1])p.push(x[1])});
   readPairs.erro=erro;return p}
-function hint(){if(!cur)return;const o={p:readPairs(),f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
+function hint(){if(!cur)return;const o={p:readPairs(),fb:curFb,f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
   const c=calc(vy,vm,cur,o),hb=horaBase();$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?' · '+B(c.val):''))}
 $('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;cur=+b.dataset.d;const o=mes(mkey(vy,vm)).dias[cur]||{p:[]};
   $('dTitle').textContent=cur+' de '+MESES[vm];$('dSub').textContent=new Date(vy,vm,cur).toLocaleDateString('pt-BR',{weekday:'long'});
-  const box=$('pairs');box.innerHTML='';const p=ef(o);for(let i=0;i<p.length;i+=2)box.appendChild(pairRow(p[i],p[i+1]));if(!p.length)box.appendChild(pairRow());
+  curFb=+o.fb||0;{const e=$('dFb'),ant=new Date(vy,vm,cur-1).getDate();e.hidden=!curFb;e.textContent=curFb?'+'+fmt(curFb)+' da noite do dia '+ant+' (Família a bordo): entram antes das 8:00, na hora extra da manhã.':''}
+  const box=$('pairs');box.innerHTML='';const p=o.p||[];for(let i=0;i<p.length;i+=2)box.appendChild(pairRow(p[i],p[i+1]));if(!p.length)box.appendChild(pairRow());
   $('dFolga').checked=isFolga(vy,vm,cur,o);$('dFer').checked=isFer(vy,vm,cur,o);$('dCo').value=o.co||'';$('dJu').value=o.ju||'';syncOpts();hint();
   try{$('dlg').showModal()}catch(err){$('dlg').setAttribute('open','')}
   $('dlg').scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}; // não abre o teclado sozinho
@@ -603,7 +604,8 @@ $('dform').onsubmit=e=>{e.preventDefault();const k=mkey(vy,vm),m=mes(k);
   if(co&&!(toMin(co)>=0)){toast('Use horas no formato 2:30');return}
   const ps=readPairs();if(readPairs.erro){toast(readPairs.erro);return}
   const fb=familiaBordo(ps);if(fb)passaAmanha(vy,vm,cur,fb);
-  const f=$('dFolga').checked,o={p:ps,co:co,ju:$('dJu').value.trim()};
+  else if(!ps.some((x,i)=>i%2&&x==='00:00')){const t=new Date(vy,vm,cur+1),om=mes(mkey(t.getFullYear(),t.getMonth())).dias[t.getDate()];if(om&&om.fb){delete om.fb;saveMes(mkey(t.getFullYear(),t.getMonth()))}}
+  const f=$('dFolga').checked,o={p:ps,co:co,ju:$('dJu').value.trim()};if(curFb)o.fb=curFb;
   if(f!==folgaPadrao(vy,vm,cur))o.f=f;
   const fe=$('dFer').checked;if(fe!==ferNac(vy,vm,cur))o.fe=fe;
   m.dias[cur]=o;saveMes(k);$('dlg').close();renderAll();toast(fb?'Dia '+cur+' salvo · '+fmt(fb)+' depois da meia-noite foram para o dia '+new Date(vy,vm,cur+1).getDate()+' antes das 8:00':'Dia '+cur+' salvo')};
