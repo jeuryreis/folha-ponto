@@ -297,7 +297,7 @@ body{overflow:hidden}
   </div>
   <div class="regra">
     <button type="button" class="sw" id="fab" role="switch" aria-checked="false"><span>Família a bordo<small id="fabsub">Desligada</small></span><i class="tg"></i></button>
-    <div class="cfg" id="fabcfg" hidden><div class="hint">Quando a hora extra passa da meia-noite, o dia é encerrado às 00:00 e as horas que passaram vão para a manhã do mesmo dia, antes do início. Exemplo: 7:00 às 8:00 e 19:00 às 1:40 vira 5:20 às 8:00 e 19:00 às 00:00. A hora extra da manhã é a que termina até as 8:00, antes do trabalho normal (8:00 às 17:00). Se não tiver, o app cria uma terminando às 8:00.</div></div>
+    <div class="cfg" id="fabcfg" hidden><div class="hint">Quando a hora extra passa da meia-noite, o dia é encerrado às 00:00 e as horas que passaram vão para o dia seguinte, antes das 8:00. Exemplo: dia 20 das 19:00 à 1:40 fica 19:00 às 00:00, e o dia 21 ganha 1:40 antes das 8:00 (7:00 às 8:00 vira 5:20 às 8:00). Se o dia 21 não tiver hora extra de manhã, entra 6:20 às 8:00. O trabalho normal é das 8:00 às 17:00, e no sábado das 8:00 às 12:00.</div></div>
   </div>
   <details class="dados" id="dados">
     <summary>Meus dados na folha <span id="dResumo"></span></summary>
@@ -361,7 +361,7 @@ body{overflow:hidden}
     <label class="check"><input type="checkbox" id="dFer"> Feriado</label>
   </div>
   <label for="dCo">Compensação</label><input id="dCo" placeholder="0:00">
-  <div class="hint" id="dHint"></div>
+  <div class="hint" id="dFb" hidden></div><div class="hint" id="dHint"></div>
   <label for="dJu">Justificativa</label>
   <div class="opts" id="opts"></div>
   <textarea id="dJu" maxlength="120" placeholder="Toque nas opções acima ou escreva"></textarea>
@@ -404,12 +404,12 @@ const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 function horaBase(){const s=money(perfil.salario),dv=num(perfil.divisor,220)||220;return s?s/dv:0}
 // separa minutos diurnos e noturnos (22h–5h; se cobriu a noite inteira, o que passa das 5h continua noturno)
 function calc(y,m,d,o){const r={D:0,N:0,pct:0,val:0,vn:0};if(toMin(o.co))return r;
-  const p=o.p||[],dob=isFolga(y,m,d,o)||isFer(y,m,d,o),sab=new Date(y,m,d).getDay()===6;
+  const p=ef(o),dob=isFolga(y,m,d,o)||isFer(y,m,d,o),sab=new Date(y,m,d).getDay()===6;
   r.pct=dob?num(perfil.pDob,100):sab?num(perfil.pSab,50):num(perfil.pHe,50);
   for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;
     let full=false;for(let t=a;t<b;t++){const h=t%1440,noite=h>=1320||h<300;if(h===1320&&t+420<=b)full=true;if(noite||(full&&h>=300&&h<1320&&t>=1440))r.N++;else r.D++}}
   const hb=horaBase(),f=1+r.pct/100;const pn=num(perfil.pNoturno,20)/100;r.vn=r.N/52.5*hb*pn*f;r.val=r.D/60*hb*f+r.N/52.5*hb*(1+pn)*f;return r}
-function worked(o){let t=0;const p=o.p||[];for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;t+=b-a}return t}
+function worked(o){let t=0;const p=ef(o);for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;t+=b-a}return t}
 function heOf(y,m,d,o){return toMin(o.co)?0:worked(o)}
 
 // semanas (segunda a domingo) já terminadas, sem nenhum dia de folga: folga trabalhada.
@@ -417,7 +417,7 @@ function heOf(y,m,d,o){return toMin(o.co)?0:worked(o)}
 // uma semana (segunda a domingo) que termina no dia dFim do mês: quantas folgas precisa, quantas teve
 function semana(y,m,dFim){let folgas=0,uso=false;const need=regra2Em(new Date(y,m,dFim-6))?2:1;
   for(let i=6;i>=0;i--){const x=new Date(y,m,dFim-i),xy=x.getFullYear(),xm=x.getMonth(),xd=x.getDate(),o=mes(mkey(xy,xm)).dias[xd]||{p:[]};
-    if(isFolga(xy,xm,xd,o))folgas++;if((o.p&&o.p.length)||o.co||o.ju||o.f!=null)uso=true}
+    if(isFolga(xy,xm,xd,o))folgas++;if((o.p&&o.p.length)||o.fb||o.co||o.ju||o.f!=null)uso=true}
   return {need:need,folgas:folgas,uso:uso,falta:Math.max(0,need-folgas)}}
 function semFolga(y,m){const n=new Date(y,m+1,0).getDate(),hoje=ymd(new Date()),r=[];
   for(let d=1;d<=n;d++){const fim=new Date(y,m,d);if(fim.getDay()!==0)continue;if(ymd(fim)>hoje)break;
@@ -425,15 +425,19 @@ function semFolga(y,m){const n=new Date(y,m+1,0).getDate(),hoje=ymd(new Date()),
   return r}
 const sfTot=sf=>sf.reduce((a,x)=>a+x.n,0);
 const sfTxt=n=>n+(n>1?' folgas trabalhadas':' folga trabalhada');
-// Família a bordo: o que passou da meia-noite vai para a manhã do mesmo dia, e o dia fecha às 00:00
+// Família a bordo: o dia fecha às 00:00 e o que passou da meia-noite vai para o dia seguinte, antes das 8:00.
+// Fica guardado no dia seguinte (fb, em minutos) e entra na hora extra da manhã dele (a que termina até as 8:00);
+// se não tiver, vira uma hora extra terminando às 8:00.
 const hhmm=v=>pad(Math.floor(v/60))+':'+pad(v%60);
 function familiaBordo(p){if(!perfil.fab)return 0;let extra=0;
   for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null||!(b<a)||b===0)continue;extra+=b;p[i+1]='00:00'}
-  if(!extra)return 0;
-  let k=-1;for(let i=0;i+1<p.length;i+=2){const a=toMin(p[i]),b=toMin(p[i+1]);if(a!=null&&b!=null&&a<b&&b<=480){k=i;break}}
-  if(k>=0)p[k]=hhmm(Math.max(0,toMin(p[k])-extra));
-  else p.unshift(hhmm(Math.max(0,480-extra)),'08:00');
   return extra}
+function passaAmanha(y,m,d,extra){const t=new Date(y,m,d+1),o=dia(t);o.fb=extra;saveMes(mkey(t.getFullYear(),t.getMonth()))}
+// marcações do dia já com as horas que vieram da noite anterior
+function ef(o){const p=(o.p||[]).slice(),c=+o.fb||0;if(!c)return p;
+  for(let i=0;i<p.length;i+=2){const a=toMin(p[i]),b=i+1<p.length?toMin(p[i+1]):null;if(a==null)continue;
+    if(i+1<p.length?(b!=null&&a<b&&b<=480):a<480){p[i]=hhmm(Math.max(0,a-c));return p}}
+  return [hhmm(Math.max(0,480-c)),'08:00'].concat(p)}
 function jornadaMin(){const v=toMin(perfil.jornada);return v>0?v:480}
 
 function saveMes(k){lsSet('m.'+k,meses[k])}
@@ -463,12 +467,12 @@ function renderTop(){
   const st=$('state');st.classList.toggle('on',open);
   st.innerHTML=open?'<span class="dot"></span>Em hora extra'+(ontem?' desde ontem':'')+' <b id="run">'+fmt(emCurso())+'</b>':'<span class="dot"></span>Fora de hora extra';
   $('mstate').innerHTML=open?'Em hora extra · <b id="mrun">'+fmt(emCurso())+'</b>':'Fora de hora extra';
-  const src=open?o:dia(new Date()),p=src.p;let h='';
+  const src=open?o:dia(new Date()),p=ef(src);let h='';
   for(let i=0;i<p.length;i+=2)h+='<span class="chip"><b>'+esc(p[i])+'</b> – '+(p[i+1]?'<b>'+esc(p[i+1])+'</b>':'agora')+'</span>';
   const w=worked(src);if(w)h+='<span class="chip tot">'+(open?'Já feito ':'Hoje ')+'<b>'+fmt(w)+'</b></span>';
-  if(p.length)h+='<button class="undo" id="undo">Desfazer última</button>';
+  if(src.p.length)h+='<button class="undo" id="undo">Desfazer última</button>';
   $('today').innerHTML=h;
-  const u=$('undo');if(u)u.onclick=()=>{if(src.orig){src.p=src.orig;delete src.orig}src.p.pop();saveMes(mkey(d.getFullYear(),d.getMonth()));renderAll();toast('Última marcação desfeita')};
+  const u=$('undo');if(u)u.onclick=()=>{src.p.pop();saveMes(mkey(d.getFullYear(),d.getMonth()));renderAll();toast('Última marcação desfeita')};
   $('who').textContent=[perfil.nome,perfil.cargo,perfil.emp].filter(Boolean).join(' · ');
 }
 function renderMonth(){
@@ -477,7 +481,7 @@ function renderMonth(){
   const m=mes(mkey(vy,vm)),n=new Date(vy,vm+1,0).getDate(),hoje=ymd(new Date());
   let sh=0,sc=0,h='',grp={},nt=0,ntv=0,tv=0;
   const sf=semFolga(vy,vm),pD=num(perfil.pDob,100),pH=num(perfil.pHe,50);
-  const usado=Object.values(m.dias).some(o=>(o.p&&o.p.length)||o.co||o.ju||o.f!=null);
+  const usado=Object.values(m.dias).some(o=>(o.p&&o.p.length)||o.fb||o.co||o.ju||o.f!=null);
   for(let d=1;d<=n;d++){
     const dt=new Date(vy,vm,d),wd=dt.getDay(),key=ymd(dt);
     if(d===1||wd===1){const dom=d+(7-wd)%7,fim=Math.min(n,dom),w=sf.find(x=>x.d===dom),se=semana(vy,vm,dom),
@@ -491,7 +495,7 @@ function renderMonth(){
       h+='<div class="wk"><span>'+(fim===d?'Dia '+d:d+' a '+fim)+' de '+MESES[vm].slice(0,3)+(se.need>1?' · 2 folgas':'')+'</span>'+pill+'</div>'}
     const o=m.dias[d]||{p:[]},f=isFolga(vy,vm,d,o),fe=isFer(vy,vm,d,o),he=heOf(vy,vm,d,o),co=toMin(o.co)||0;sh+=he;sc+=co;
     const c=calc(vy,vm,d,o);if(he){const g=grp[c.pct]||(grp[c.pct]={min:0,val:0});g.min+=c.D+c.N;g.val+=c.val-c.vn;nt+=c.N;ntv+=c.vn;tv+=c.val}
-    const ps=o.p||[];let txt=[];for(let i=0;i<ps.length;i+=2)txt.push(ps[i]+'–'+(ps[i+1]||'…'));
+    const ps=ef(o);let txt=[];for(let i=0;i<ps.length;i+=2)txt.push(ps[i]+'–'+(ps[i+1]||'…'));
     const line=(txt.join(', ')+(o.ju?(txt.length?' · ':'')+o.ju:''))||'';
     let tags='';if(fe)tags+='<span class="tag fe">Feriado</span>';if(f)tags+='<span class="tag f">Folga</span>';
     if(he)tags+='<span class="tag he">+'+fmt(he)+(c.pct!==pH?' · '+c.pct+'%':'')+'</span>';if(co)tags+='<span class="tag c">C '+fmt(co)+'</span>';
@@ -533,13 +537,13 @@ function renderAll(){renderRegra();renderFab();renderTop();renderMonth()}
 $('punch').onclick=()=>{
   const b=$('punch');if(b.disabled)return;b.disabled=true;setTimeout(()=>b.disabled=false,3000); // evita marcar duas vezes sem querer
   const d=openDay(),o=dia(d),t=new Date(),hm=pad(t.getHours())+':'+pad(t.getMinutes());
-  delete o.orig;o.p.push(hm);let fb=0;
-  if(o.p.length%2===0&&perfil.fab){const antes=o.p.slice();fb=familiaBordo(o.p);if(fb)o.orig=antes}
+  o.p.push(hm);let fb=0;
+  if(o.p.length%2===0&&perfil.fab){fb=familiaBordo(o.p);if(fb)passaAmanha(d.getFullYear(),d.getMonth(),d.getDate(),fb)}
   saveMes(mkey(d.getFullYear(),d.getMonth()));
   if(d.getFullYear()!==vy||d.getMonth()!==vm){vy=d.getFullYear();vm=d.getMonth()}
-  renderAll();toast(fb?'Família a bordo: dia fechado às 00:00, '+fmt(fb)+' foram para a manhã':(o.p.length%2?'Hora extra iniciada':'Hora extra encerrada')+' às '+hm);
+  renderAll();toast(fb?'Família a bordo: dia fechado às 00:00, '+fmt(fb)+' foram para amanhã antes das 8:00':(o.p.length%2?'Hora extra iniciada':'Hora extra encerrada')+' às '+hm);
 };
-function renderFab(){const on=!!perfil.fab;$('fab').setAttribute('aria-checked',on);$('fabcfg').hidden=!on;$('fabsub').textContent=on?'Ligada · passou da meia-noite, vai para a manhã':'Desligada'}
+function renderFab(){const on=!!perfil.fab;$('fab').setAttribute('aria-checked',on);$('fabcfg').hidden=!on;$('fabsub').textContent=on?'Ligada · passou da meia-noite, vai para o dia seguinte':'Desligada'}
 $('fab').onclick=()=>{perfil.fab=!perfil.fab;savePerfil();renderAll();toast(perfil.fab?'Família a bordo ligada':'Família a bordo desligada')};
 $('r2').onclick=()=>{perfil.regra2=!perfil.regra2;if(perfil.regra2&&!perfil.regra2Ini)perfil.regra2Ini=segDoMes();savePerfil();renderAll();toast(perfil.regra2?'Regra de 2 folgas ligada':'Regra de 2 folgas desligada')};
 $('fFolga2').onchange=()=>{perfil.folga2=+$('fFolga2').value;savePerfil();renderAll();toast('2ª folga salva')};
@@ -564,7 +568,7 @@ $('form').onsubmit=e=>{e.preventDefault();
   savePerfil();renderAll();renderForm();$('dados').open=false;toast('Dados salvos')};
 
 // editor do dia
-let cur=null;
+let cur=null,curFb=0;
 function pairRow(a,b){const r=document.createElement('div');r.className='pair';r.innerHTML='<input type="time" aria-label="Início"><span class="a">até</span><input type="time" aria-label="Fim"><button type="button" class="x" aria-label="Remover">×</button>';const i=r.querySelectorAll('input');i[0].value=a||'';i[1].value=b||'';r.querySelector('.x').onclick=()=>{r.remove();hint()};i[0].oninput=i[1].oninput=hint;return r}
 // lê os pares início/fim; só o último pode ficar sem fim (hora extra ainda aberta)
 function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelectorAll('.pair')].map(r=>[...r.querySelectorAll('input')].map(i=>i.value)).filter(x=>x[0]||x[1]);
@@ -572,10 +576,11 @@ function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelec
     if(!x[1]&&k<rows.length-1){erro='Falta o fim de uma hora extra';return}
     p.push(x[0]);if(x[1])p.push(x[1])});
   readPairs.erro=erro;return p}
-function hint(){if(!cur)return;const o={p:readPairs(),f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
+function hint(){if(!cur)return;const o={p:readPairs(),fb:curFb,f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
   const c=calc(vy,vm,cur,o),hb=horaBase();$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?' · '+B(c.val):''))}
 $('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;cur=+b.dataset.d;const o=mes(mkey(vy,vm)).dias[cur]||{p:[]};
   $('dTitle').textContent=cur+' de '+MESES[vm];$('dSub').textContent=new Date(vy,vm,cur).toLocaleDateString('pt-BR',{weekday:'long'});
+  curFb=+o.fb||0;{const e=$('dFb'),ant=new Date(vy,vm,cur-1).getDate();e.hidden=!curFb;e.textContent=curFb?'+'+fmt(curFb)+' da noite do dia '+ant+' (Família a bordo): entram antes das 8:00, na hora extra da manhã.':''}
   const box=$('pairs');box.innerHTML='';const p=o.p||[];for(let i=0;i<p.length;i+=2)box.appendChild(pairRow(p[i],p[i+1]));if(!p.length)box.appendChild(pairRow());
   $('dFolga').checked=isFolga(vy,vm,cur,o);$('dFer').checked=isFer(vy,vm,cur,o);$('dCo').value=o.co||'';$('dJu').value=o.ju||'';syncOpts();hint();
   try{$('dlg').showModal()}catch(err){$('dlg').setAttribute('open','')}
@@ -598,11 +603,12 @@ $('dform').onsubmit=e=>{e.preventDefault();const k=mkey(vy,vm),m=mes(k);
   const co=$('dCo').value.trim();
   if(co&&!(toMin(co)>=0)){toast('Use horas no formato 2:30');return}
   const ps=readPairs();if(readPairs.erro){toast(readPairs.erro);return}
-  const fb=familiaBordo(ps);
-  const f=$('dFolga').checked,o={p:ps,co:co,ju:$('dJu').value.trim()};
+  const fb=familiaBordo(ps);if(fb)passaAmanha(vy,vm,cur,fb);
+  else if(!ps.some((x,i)=>i%2&&x==='00:00')){const t=new Date(vy,vm,cur+1),om=mes(mkey(t.getFullYear(),t.getMonth())).dias[t.getDate()];if(om&&om.fb){delete om.fb;saveMes(mkey(t.getFullYear(),t.getMonth()))}}
+  const f=$('dFolga').checked,o={p:ps,co:co,ju:$('dJu').value.trim()};if(curFb)o.fb=curFb;
   if(f!==folgaPadrao(vy,vm,cur))o.f=f;
   const fe=$('dFer').checked;if(fe!==ferNac(vy,vm,cur))o.fe=fe;
-  m.dias[cur]=o;saveMes(k);$('dlg').close();renderAll();toast(fb?'Dia '+cur+' salvo · '+fmt(fb)+' depois da meia-noite foram para a manhã':'Dia '+cur+' salvo')};
+  m.dias[cur]=o;saveMes(k);$('dlg').close();renderAll();toast(fb?'Dia '+cur+' salvo · '+fmt(fb)+' depois da meia-noite foram para o dia '+new Date(vy,vm,cur+1).getDate()+' antes das 8:00':'Dia '+cur+' salvo')};
 
 // PDF igual à folha em papel
 function pdf(){
@@ -623,7 +629,7 @@ function pdf(){
   for(let d=1;d<=31;d++){doc.setFontSize(10);doc.text(String(d),(cols[0]+cols[1])/2,by(d),{align:'center'});if(d>n)continue;
     const o=m.dias[d]||{p:[]},he=heOf(vy,vm,d,o),co=toMin(o.co);
     const fit=(txt,x,w)=>{let fs=10;doc.setFontSize(fs);while(doc.getTextWidth(txt)>w&&fs>6.5){fs-=.5;doc.setFontSize(fs)}let s=txt;while(doc.getTextWidth(s)>w&&s.length>3)s=s.slice(0,-2);if(s!==txt)s=s.slice(0,-1)+'…';doc.text(s,x,by(d))};
-    const ps=o.p||[];
+    const ps=ef(o);
     if(ps.length&&!co){let t=[];for(let i=0;i<ps.length;i+=2)t.push(ps[i]+' às '+(ps[i+1]||''));fit(t.join(', '),cols[1]+1.4,cols[2]-cols[1]-2.4)}
     if(co){const ct=co===240?'8:00 às 12:00':co===480?'8:00 às 12:00, 13:00 às 17:00':fmt(co);fit(ct,cols[2]+1.4,cols[3]-cols[2]-2.4)}
     let j=o.ju||'';if(!j&&isFer(vy,vm,d,o))j='Feriado';if(!j&&isFolga(vy,vm,d,o))j='Folga';
