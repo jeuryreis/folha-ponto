@@ -304,8 +304,8 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
         <div><label for="oPes">Tamanho (pés)</label><input id="oPes" inputmode="decimal" placeholder="83"></div>
         <div><label for="oPreco">Preço por pé (R$)</label><input id="oPreco" inputmode="decimal"></div>
       </div>
-      <button type="button" class="sw" id="oPlano" role="switch" aria-checked="false"><span>Plano mensal<small>2 mergulhos no mês, com valor fechado</small></span><i class="tg"></i></button>
-      <div id="oMenB" hidden><label for="oMensal">Valor mensal fechado (R$)</label><input id="oMensal" inputmode="decimal" placeholder="Valor dos 2 mergulhos"><div class="hint" id="oMenH"></div></div>
+      <button type="button" class="sw" id="oPlano" role="switch" aria-checked="false"><span>Plano fixo mensal<small>2 mergulhos no mês pelo valor que você combinar</small></span><i class="tg"></i></button>
+      <div id="oMenB" hidden><label for="oMensal">2 mergulhos no mês por (R$)</label><input id="oMensal" inputmode="decimal" placeholder="Valor dos 2 mergulhos"><div class="hint" id="oMenH"></div></div>
     </div>
 
     <div class="tot" aria-live="polite">
@@ -377,6 +377,8 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <div><label for="bPes">Tamanho (pés)</label><input id="bPes" inputmode="decimal"></div>
     <div><label for="bHora">Horário de costume</label><input id="bHora" type="time"></div>
   </div>
+  <label for="bMensal">Plano fixo: 2 mergulhos no mês por (R$)</label><input id="bMensal" inputmode="decimal" placeholder="Valor combinado com este barco">
+  <div class="hint">Deixe vazio se este barco não tem plano combinado.</div>
   <div class="hint" id="bInfo"></div>
   <div class="more" id="bMore">
     <button type="button" class="btn ghost" id="bAgendar">Agendar limpeza</button>
@@ -631,7 +633,7 @@ function renderBoats(){const q=$('bSearch').value.trim().toLowerCase(),t=hoje();
   $('bSearch').hidden=barcos.length<5&&!q;
   $('boats').innerHTML=l.length?l.map(b=>{const u=ultima(b.id),p=proxima(b.id);
     return '<button class="boat" data-boat="'+b.id+'"><div class="bt"><span class="bn">'+esc(b.nome)+'</span>'+(b.pes?'<span class="bp">'+nPes(b.pes)+' pés</span>':'')+'</div>'+
-      '<div class="bm">'+esc([b.cli,local(b)].filter(Boolean).join(' · ')||'Sem cliente e marina')+'</div>'+
+      '<div class="bm">'+esc([b.cli,local(b)].filter(Boolean).join(' · ')||'Sem cliente e marina')+'</div>'+(num(b.mensal)?'<div class="bm"><b>Plano fixo: 2 mergulhos por '+R(num(b.mensal))+'</b></div>':'')+
       '<div class="bd"><div class="gf">Última limpeza<b>'+(u?dmy(u):'—')+'</b></div><div class="'+(p&&p<t?'gl':'gp')+'">Próxima limpeza<b>'+(p?dmy(p):'—')+'</b></div></div></button>'}).join(''):
     '<div class="free">'+(q?'Nenhum barco encontrado.':'<b>Nenhum barco ainda.</b>Toque em "Novo barco" para cadastrar.')+'</div>';
   $('marinas').innerHTML=[...new Set(barcos.map(b=>b.marina).filter(Boolean))].map(m=>'<option value="'+esc(m)+'">').join('')}
@@ -641,11 +643,11 @@ $('newBoat').onclick=()=>abrirBoat(null);
 let curB=null;
 function abrirBoat(id){curB=id;const b=boat(id)||{};
   $('bTitle').textContent=id?b.nome:'Novo barco';$('bSub').textContent=id&&b.pes?nPes(b.pes)+' pés':'';
-  $('bNome').value=b.nome||'';$('bCli').value=b.cli||'';$('bDoc').value=b.doc||'';$('bTel').value=b.tel||'';$('bMar').value=b.marina||'';$('bVaga').value=b.vaga||'';$('bPes').value=b.pes?nPes(b.pes):'';$('bHora').value=b.hora||'';
+  $('bNome').value=b.nome||'';$('bCli').value=b.cli||'';$('bDoc').value=b.doc||'';$('bTel').value=b.tel||'';$('bMar').value=b.marina||'';$('bVaga').value=b.vaga||'';$('bPes').value=b.pes?nPes(b.pes):'';$('bHora').value=b.hora||'';$('bMensal').value=b.mensal?campoR(b.mensal):'';
   const u=id&&ultima(id),p=id&&proxima(id);
-  $('bInfo').textContent=id?'Última limpeza: '+(u?dmy(u):'—')+' · Próxima: '+(p?dmy(p):'—')+(b.pes?' · Avulso: '+R(num(b.pes)*num(cfg.preco))+(mensalDe(b.pes)?' · Mensal: '+R(mensalDe(b.pes)):''):''):'';
+  $('bInfo').textContent=id?'Última limpeza: '+(u?dmy(u):'—')+' · Próxima: '+(p?dmy(p):'—')+(b.pes?' · Avulso: '+R(num(b.pes)*num(cfg.preco))+(!num(b.mensal)&&mensalDe(b.pes)?' · Mensal pela aba Preços: '+R(mensalDe(b.pes)):''):''):'';
   $('bMore').hidden=!id;abrir('dBoat')}
-function lerBoat(){return{nome:$('bNome').value.trim(),cli:$('bCli').value.trim(),doc:$('bDoc').value.trim(),tel:$('bTel').value.trim(),marina:$('bMar').value.trim(),vaga:$('bVaga').value.trim(),pes:num($('bPes').value)||'',hora:$('bHora').value}}
+function lerBoat(){return{nome:$('bNome').value.trim(),cli:$('bCli').value.trim(),doc:$('bDoc').value.trim(),tel:$('bTel').value.trim(),marina:$('bMar').value.trim(),vaga:$('bVaga').value.trim(),pes:num($('bPes').value)||'',hora:$('bHora').value,mensal:num($('bMensal').value)||''}}
 function salvarBoat(){const v=lerBoat();if(!v.nome){toast('Falta o nome da embarcação');$('bNome').focus();return null}
   let b=boat(curB);if(b)Object.assign(b,v);else{b=Object.assign({id:uid()},v);barcos.push(b);curB=b.id}
   saveB();renderAll();return b}
@@ -687,7 +689,7 @@ const XTRAS=['Troca de ânodos','Polimento de hélice','Limpeza de linha d\'águ
 let orc=null;
 function orcNovo(){return{mensal:null,b:'',escopo:ESC0.slice(),extras:[],plano:false,desc:'',pes:'',preco:nPreco(),val:String(cfg.validade||15),pag:cfg.pag||'',obs:''}}
 const nPreco=()=>String(num(cfg.preco)||15).replace('.',',');
-function orcDe(bid){orc=orcNovo();orc.b=bid;renderOrc(true)}
+function orcDe(bid){orc=orcNovo();orc.b=bid;orc.plano=!!num((boat(bid)||{}).mensal);renderOrc(true)}
 function fillOrcBoat(){const b=boat(orc.b);$('oNew').hidden=!!b;if(b)$('oPes').value=b.pes?nPes(b.pes):''}
 function renderOrc(full){
   $('oBoat').innerHTML='<option value="">Novo cliente (digitar)</option>'+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+b.id+'">'+esc(b.nome)+(b.pes?' · '+nPes(b.pes)+' pés':'')+'</option>').join('');
@@ -702,6 +704,7 @@ function renderExtras(){$('oChips').innerHTML=XTRAS.map(t=>'<button type="button
 const faixa=c=>{const a=num(c.de),b=num(c.ate)||a;return[Math.min(a,b),Math.max(a,b)]};
 // valor mensal da tabela para o tamanho (0 = sem valor). 79,5 pés conta como 79.
 function mensalDe(pes){const p=Math.floor(num(pes)),c=p&&cfg.tabela.find(c=>{const f=faixa(c);return num(c.v)&&f[0]&&p>=f[0]&&p<=f[1]});return c?num(c.v):0}
+const campoR=v=>String(num(v)).replace('.',',');
 function contasPlano(){const pes=num($('oPes').value),preco=num($('oPreco').value),base=pes*preco,fechado=num($('oMensal').value);
   const extras=orc.extras.filter(x=>x.d||num(x.v)).map(x=>({d:x.d||'Serviço extra',v:num(x.v)})),sx=extras.reduce((a,x)=>a+x.v,0);
   const cheio=Math.max(base*2,fechado);return{pes,preco,base,q:2,extras,sx,sub:cheio+sx,desc:cheio-fechado,dpct:0,fechado,falta:!fechado,total:fechado?fechado+sx:0}}
@@ -712,15 +715,15 @@ function contas(){if(orc.plano)return contasPlano();
   if(/%$/.test(dr)){dpct=num(dr.slice(0,-1));desc=sub*dpct/100}else desc=num(dr);
   desc=Math.min(desc,sub);return{pes,preco,base,q,extras,sx,sub,desc,dpct,total:sub-desc}}
 function calcOrc(){$('oMenB').hidden=!orc.plano;$('oDescB').hidden=orc.plano;
-  if(orc.plano){const tb=mensalDe($('oPes').value),pe=num($('oPes').value);if(orc.mensal===null)$('oMensal').value=tb?String(tb).replace('.',','):'';
-    $('oMenH').textContent=!pe?'Informe o tamanho em pés.':tb?'Valor da aba Preços. Pode mudar só para este orçamento.':'Sem valor para '+nPes(pe)+' pés na aba Preços. Digite aqui ou cadastre lá.'}
+  if(orc.plano){const pb=num((boat(orc.b)||{}).mensal),tb=pb||mensalDe($('oPes').value),pe=num($('oPes').value);if(orc.mensal===null)$('oMensal').value=tb?campoR(tb):'';
+    $('oMenH').textContent=pb?'Plano fixo combinado com '+bName(orc.b)+'.':!pe?'Informe o tamanho em pés.':tb?'Valor da aba Preços. Pode mudar só para este orçamento.':'Sem valor para '+nPes(pe)+' pés na aba Preços. Digite aqui ou cadastre lá.'}
   const c=contas();$('oTotal').innerHTML=c.falta?'<span style="font-size:.6em">Falta o valor mensal</span>':R(c.total)+(orc.plano?'<span style="font-size:.45em"> /mês</span>':'');$('oTotBtn').textContent=c.total?' · '+R(c.total):'';
   const L=[];if(c.pes)L.push([nPes(c.pes)+' pés × '+R(c.preco),R(c.base)]);
   if(orc.plano&&c.pes)L.push(['2 mergulhos avulsos',R(c.base*2)]);
   c.extras.forEach(x=>L.push([x.d,R(x.v)]));
   if(c.desc)if(!c.falta)L.push([(orc.plano?'Desconto do plano mensal':'Desconto')+(c.dpct?' '+String(c.dpct).replace('.',',')+'%':''),'− '+R(c.desc)]);
   $('oLines').innerHTML=L.length?L.map(l=>'<li><span>'+esc(l[0])+'</span><span>'+l[1]+'</span></li>').join(''):'<li><span>Informe o tamanho em pés</span><span></span></li>'}
-$('oBoat').onchange=()=>{orc.b=$('oBoat').value;orc.mensal=null;fillOrcBoat();if(!orc.b)['oNome','oCli','oDoc','oTel','oMar','oVaga','oPes'].forEach(i=>$(i).value='');calcOrc()};
+$('oBoat').onchange=()=>{orc.b=$('oBoat').value;orc.mensal=null;orc.plano=!!num((boat(orc.b)||{}).mensal);$('oPlano').setAttribute('aria-checked',orc.plano);fillOrcBoat();if(!orc.b)['oNome','oCli','oDoc','oTel','oMar','oVaga','oPes'].forEach(i=>$(i).value='');calcOrc()};
 $('oPes').oninput=()=>{orc.mensal=null;calcOrc()};$('oPreco').oninput=calcOrc;
 $('oMensal').oninput=()=>{orc.mensal=$('oMensal').value;calcOrc()};
 $('oDesc').oninput=()=>{orc.desc=$('oDesc').value;calcOrc()};
@@ -739,9 +742,10 @@ function cliente(){const b=boat(orc.b);if(b)return Object.assign({},b,{pes:num($
   return{nome:$('oNome').value.trim(),cli:$('oCli').value.trim(),doc:$('oDoc').value.trim(),tel:$('oTel').value.trim(),marina:$('oMar').value.trim(),vaga:$('oVaga').value.trim(),pes:num($('oPes').value)||''}}
 // aprovado: guarda o barco (se for novo) e abre o agendamento
 $('oAprov').onclick=()=>{const c=cliente();if(!c.nome){toast('Falta o nome da embarcação');$('oNome').focus();return}
+  const comb=orc.plano?num($('oMensal').value):0;if(orc.plano&&!comb){toast('Falta o valor mensal');$('oMensal').focus();return}
   let b=boat(orc.b);
-  if(b){if(c.pes&&c.pes!==b.pes){b.pes=c.pes;saveB()}}
-  else{b=Object.assign({id:uid(),hora:''},c);barcos.push(b);saveB();orc.b=b.id;renderOrc(false);fillOrcBoat();toast(b.nome+' cadastrado nos barcos')}
+  if(b){if(comb&&comb!==num(b.mensal)){b.mensal=comb;saveB()}if(c.pes&&c.pes!==b.pes){b.pes=c.pes;saveB()}}
+  else{b=Object.assign({id:uid(),hora:'',mensal:comb||''},c);barcos.push(b);saveB();orc.b=b.id;renderOrc(false);fillOrcBoat();toast(b.nome+' cadastrado nos barcos')}
   renderAll();abrirServ(null,{b:b.id,d:addDays(hoje(),1)})};
 
 function pdfOrc(){

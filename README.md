@@ -12,7 +12,7 @@ App de celular para quem faz limpeza de casco por mergulho: agenda do dia, calen
 
 - Endereço: o mesmo do GitHub Pages, terminando em `/casco/`. Adicione à Tela de Início como o app de ponto.
 - **Concluir limpeza** grava o dia em verde e marca a próxima em azul, 15 dias depois.
-- **Preços:** o mergulho avulso é R$ 15,00 por pé. O plano mensal (2 mergulhos) usa o valor fechado que você colocar para cada tamanho na aba Preços.
+- **Preços:** o mergulho avulso é R$ 15,00 por pé. O plano mensal (2 mergulhos) usa o valor fechado que você colocar para cada tamanho na aba Preços. Se o barco tiver um plano fixo combinado (no cadastro dele), vale o valor do barco.
 - Lembretes: o sino mostra os avisos do dia. Para ser avisado sem abrir o app, use "Pôr todas as limpezas no calendário do celular" (aviso 2 dias antes e às 07:00 do dia).
 - Dados da empresa, logo, chave PIX e preço por pé ficam no botão de ajustes, no topo da Agenda. Faça backup por lá.
 
