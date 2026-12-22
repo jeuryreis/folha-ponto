@@ -14,3 +14,13 @@ App de celular para quem faz limpeza de casco por mergulho: agenda do dia, calen
 - **Concluir limpeza** grava o dia em verde e marca a próxima em azul, 15 dias depois.
 - Lembretes: o sino mostra os avisos do dia. Para ser avisado sem abrir o app, use "Pôr todas as limpezas no calendário do celular" (aviso 2 dias antes e às 07:00 do dia).
 - Dados da empresa, logo, chave PIX e preço por pé ficam no botão de ajustes, no topo da Agenda. Faça backup por lá.
+
+# Livre para Gastar (pasta `financas/`)
+
+App de celular para saber quanto ainda dá para gastar no mês: receitas recebidas, menos contas fixas, poupança e gastos.
+
+- Endereço: o mesmo do GitHub Pages, terminando em `/financas/`. Adicione à Tela de Início como os outros.
+- **Conta paga com uma receita:** na conta fixa, escolha "Quando cair uma receita" (ex.: o aluguel da casa). Ela fica esperando e só desconta do saldo quando a receita for marcada como recebida.
+- Ao pagar ou receber, dá para corrigir o valor e o dia daquele mês.
+- No crédito, cada parcela conta no mês em que a fatura vence. Não anote o pagamento da fatura.
+- Os dados ficam só no aparelho. Faça backup pelo botão de ajustes, no topo.
