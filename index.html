@@ -292,7 +292,7 @@ body{overflow:hidden}
           <select id="fFolga2"><option value="-1">Varia (marco no dia)</option><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select></div>
         <div><label for="fR2Ini">Vale a partir de</label><input type="date" id="fR2Ini"></div>
       </div>
-      <div class="hint">Cada folga que faltar na semana (segunda a domingo) conta como folga trabalhada, paga com o percentual de folga. A semana conta quando termina, no domingo, e só se tiver alguma marcação. Na aba Dias, o título de cada semana mostra quantas folgas faltam. Se a 2ª folga muda de dia, marque "Dia de folga" no dia em que tirar.</div>
+      <div class="hint">Cada folga que faltar na semana (domingo a sábado) conta como folga trabalhada, paga com o percentual de folga. A semana conta quando termina, no sábado, e só se tiver alguma marcação. Na aba Dias, o título de cada semana mostra quantas folgas faltam. Se a 2ª folga muda de dia, marque "Dia de folga" no dia em que tirar.</div>
     </div>
   </div>
   <div class="regra">
@@ -317,7 +317,7 @@ body{overflow:hidden}
           <select id="fFolga"><option value="-1">Nenhuma</option><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6">Sábado</option></select></div>
         <div><label for="fJor">Jornada do dia</label><input id="fJor" inputmode="numeric" placeholder="8:00"></div>
       </div>
-      <div class="hint">Semana de segunda a domingo sem as folgas da regra (1, ou 2 com a regra nova ligada) conta como folga trabalhada: uma jornada paga com o percentual de folga (100%). Isso aparece só aqui no app, não na folha em PDF.</div>
+      <div class="hint">Semana de domingo a sábado sem as folgas da regra (1, ou 2 com a regra nova ligada) conta como folga trabalhada: uma jornada paga com o percentual de folga (100%). Isso aparece só aqui no app, não na folha em PDF.</div>
       <div class="row2">
         <div><label for="fSal">Salário bruto (R$)</label><input id="fSal" inputmode="decimal" placeholder="2.200,00"></div>
         <div><label for="fDiv">Horas por mês</label><input id="fDiv" inputmode="numeric" placeholder="220"></div>
@@ -391,7 +391,9 @@ function lsGet(k){try{return JSON.parse(localStorage.getItem('ponto.'+k)||'null'
 function lsSet(k,v){try{localStorage.setItem('ponto.'+k,JSON.stringify(v))}catch(e){}}
 function mes(k){if(!meses[k])meses[k]=lsGet('m.'+k)||{dias:{}};return meses[k]}
 function dia(d){const m=mes(mkey(d.getFullYear(),d.getMonth()));const k=String(d.getDate());return m.dias[k]||(m.dias[k]={p:[]})}
-function regra2Em(dt){return !!perfil.regra2&&(!perfil.regra2Ini||ymd(dt)>=perfil.regra2Ini)}
+// a semana começa no domingo: início guardado numa segunda (semana antiga) já vale desde o domingo, um dia antes
+function regra2Em(dt){if(!perfil.regra2)return false;if(!perfil.regra2Ini)return true;const [y,m,d]=perfil.regra2Ini.split('-').map(Number),i=new Date(y,m-1,d);
+  if(i.getDay()===1)i.setDate(i.getDate()-1);return ymd(dt)>=ymd(i)}
 function folgaPadrao(y,m,d){const dt=new Date(y,m,d),w=dt.getDay();if(+perfil.folga===w)return true;return regra2Em(dt)&&+perfil.folga2>=0&&+perfil.folga2===w}
 function isFolga(y,m,d,o){if(o&&o.f!=null)return !!o.f;return folgaPadrao(y,m,d)}
 function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
@@ -412,15 +414,15 @@ function calc(y,m,d,o){const r={D:0,N:0,pct:0,val:0,vn:0};if(toMin(o.co))return 
 function worked(o){let t=0;const p=ef(o);for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;t+=b-a}return t}
 function heOf(y,m,d,o){return toMin(o.co)?0:worked(o)}
 
-// semanas (segunda a domingo) já terminadas, sem nenhum dia de folga: folga trabalhada.
-// A semana entra no mês do domingo. Só conta se houver alguma marcação na semana.
-// uma semana (segunda a domingo) que termina no dia dFim do mês: quantas folgas precisa, quantas teve
+// semanas (domingo a sábado) já terminadas, sem nenhum dia de folga: folga trabalhada.
+// A semana entra no mês do sábado. Só conta se houver alguma marcação na semana.
+// uma semana (domingo a sábado) que termina no dia dFim do mês: quantas folgas precisa, quantas teve
 function semana(y,m,dFim){let folgas=0,uso=false;const need=regra2Em(new Date(y,m,dFim-6))?2:1;
   for(let i=6;i>=0;i--){const x=new Date(y,m,dFim-i),xy=x.getFullYear(),xm=x.getMonth(),xd=x.getDate(),o=mes(mkey(xy,xm)).dias[xd]||{p:[]};
     if(isFolga(xy,xm,xd,o))folgas++;if((o.p&&o.p.length)||o.fb||o.a7||o.co||o.ju||o.f!=null)uso=true}
   return {need:need,folgas:folgas,uso:uso,falta:Math.max(0,need-folgas)}}
 function semFolga(y,m){const n=new Date(y,m+1,0).getDate(),hoje=ymd(new Date()),r=[];
-  for(let d=1;d<=n;d++){const fim=new Date(y,m,d);if(fim.getDay()!==0)continue;if(ymd(fim)>hoje)break;
+  for(let d=1;d<=n;d++){const fim=new Date(y,m,d);if(fim.getDay()!==6)continue;if(ymd(fim)>hoje)break;
     const s=semana(y,m,d);if(s.falta&&s.uso)r.push({d:d,n:s.falta})}
   return r}
 const sfTot=sf=>sf.reduce((a,x)=>a+x.n,0);
@@ -499,8 +501,8 @@ function renderMonth(){
   const usado=Object.values(m.dias).some(o=>(o.p&&o.p.length)||o.fb||o.a7||o.co||o.ju||o.f!=null);
   for(let d=1;d<=n;d++){
     const dt=new Date(vy,vm,d),wd=dt.getDay(),key=ymd(dt);
-    if(d===1||wd===1){const dom=d+(7-wd)%7,fim=Math.min(n,dom),w=sf.find(x=>x.d===dom),se=semana(vy,vm,dom),
-        acabou=ymd(new Date(vy,vm,dom))<=hoje,comecou=ymd(new Date(vy,vm,dom-6))<=hoje,fl=n=>n+(n>1?' folgas':' folga');
+    if(d===1||wd===0){const sab=d+6-wd,fim=Math.min(n,sab),w=sf.find(x=>x.d===sab),se=semana(vy,vm,sab),
+        acabou=ymd(new Date(vy,vm,sab))<=hoje,comecou=ymd(new Date(vy,vm,sab-6))<=hoje,fl=n=>n+(n>1?' folgas':' folga');
       let pill='';
       if(w)pill='<span class="tag ft">'+sfTxt(w.n)+' · '+pD+'%</span>';
       else if(acabou&&se.falta&&se.uso)pill='<span class="tag pend">'+sfTxt(se.falta)+' · entra em '+MESES[(vm+1)%12]+'</span>';
@@ -541,8 +543,8 @@ const B=v=>ocultar?'R$ ••••••':brl(v);
 const OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const OLHO_X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.6 3.4M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>';
 function renderForm(){$('fNome').value=perfil.nome;$('fCpf').value=perfil.cpf;$('fCtps').value=perfil.ctps;$('fCargo').value=perfil.cargo;$('fEmp').value=perfil.emp;$('fCnpj').value=perfil.cnpj;$('fFolga').value=String(perfil.folga);$('fJor').value=fmt(jornadaMin());$('fSal').value=perfil.salario||'';$('fDiv').value=perfil.divisor;$('pHe').value=perfil.pHe;$('pSab').value=perfil.pSab;$('pDob').value=perfil.pDob;$('pNot').value=perfil.pNoturno;$('dResumo').textContent=perfil.nome?'· '+perfil.nome:'· preencher nome, CPF e CTPS'}
-// segunda-feira da semana que tem o dia 1 do mês que está na tela: a regra já vale para o mês inteiro
-function segDoMes(){const t=new Date(vy,vm,1);t.setDate(1-((t.getDay()+6)%7));return ymd(t)}
+// domingo da semana que tem o dia 1 do mês que está na tela: a regra já vale para o mês inteiro
+function domDoMes(){const t=new Date(vy,vm,1);t.setDate(1-t.getDay());return ymd(t)}
 function renderRegra(){const on=!!perfil.regra2;$('r2').setAttribute('aria-checked',on);$('r2cfg').hidden=!on;
   $('fFolga2').value=String(perfil.folga2);$('fR2Ini').value=perfil.regra2Ini||'';
   const dd=perfil.regra2Ini?perfil.regra2Ini.split('-').reverse().join('/'):'';
@@ -560,7 +562,7 @@ $('punch').onclick=()=>{
 };
 function renderFab(){const on=!!perfil.fab;$('fab').setAttribute('aria-checked',on);$('fabcfg').hidden=!on;$('fabsub').textContent=on?'Ligada · começa às 7:00 · passou da meia-noite, vai para o dia seguinte':'Desligada'}
 $('fab').onclick=()=>{perfil.fab=!perfil.fab;perfil.fabIni=perfil.fab?ymd(new Date()):'';savePerfil();const n=aplicarFab();marcarA7();renderAll();toast(perfil.fab?'Família a bordo ligada'+(n?' · '+n+(n>1?' dias corrigidos':' dia corrigido'):''):'Família a bordo desligada')};
-$('r2').onclick=()=>{perfil.regra2=!perfil.regra2;if(perfil.regra2&&!perfil.regra2Ini)perfil.regra2Ini=segDoMes();savePerfil();renderAll();toast(perfil.regra2?'Regra de 2 folgas ligada':'Regra de 2 folgas desligada')};
+$('r2').onclick=()=>{perfil.regra2=!perfil.regra2;if(perfil.regra2&&!perfil.regra2Ini)perfil.regra2Ini=domDoMes();savePerfil();renderAll();toast(perfil.regra2?'Regra de 2 folgas ligada':'Regra de 2 folgas desligada')};
 $('fFolga2').onchange=()=>{perfil.folga2=+$('fFolga2').value;savePerfil();renderAll();toast('2ª folga salva')};
 $('fR2Ini').onchange=()=>{perfil.regra2Ini=$('fR2Ini').value;savePerfil();renderAll();toast('Data salva')};
 document.querySelectorAll('.hoje').forEach(b=>b.onclick=()=>{const t=new Date();vy=t.getFullYear();vm=t.getMonth();renderMonth();hojeVisto=false;if(atual===1)rolarHoje()});
