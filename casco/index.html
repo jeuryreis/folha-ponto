@@ -18,7 +18,7 @@
 /* VOICE: prático, de píer: o caderno do mergulhador que cabe no bolso
    IDEA: a ficha de serviço da marina
    COLOUR and TYPE: azul-petróleo do mar, branco, vermelho de bandeira náutica; verde = limpo, azul = previsto; Barlow e Barlow Condensed
-   LAYOUT: resumo do dia no topo; 4 abas embaixo (Agenda, Calendário, Barcos, Orçamento) */
+   LAYOUT: resumo do dia no topo; 5 abas embaixo (Agenda, Calendário, Barcos, Orçamento, Preços) */
 @font-face{font-family:Barlow;font-weight:400;font-display:swap;src:url(../fonts/barlow-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(../fonts/barlow-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(../fonts/barlow-latin-600-normal.woff2) format("woff2")}
@@ -162,6 +162,9 @@ h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
 .chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:500 16px Barlow,sans-serif}
 .chip[aria-pressed=true]{background:var(--sea2);border-color:var(--sea2);color:#fff}
 .xrow{display:grid;grid-template-columns:minmax(0,1fr) 120px 44px;gap:8px;margin-top:8px;align-items:center}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.7fr) 44px;gap:8px;align-items:end}
+.pcat{border-top:1px solid var(--line);padding:4px 0 14px}
+.pcat:first-child{border-top:0}
 .x{height:48px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px}
 .addx{background:none;border:1px dashed var(--line);color:var(--link);border-radius:12px;width:100%;min-height:46px;font:600 16px Barlow,sans-serif;margin-top:8px}
 .sw{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;color:var(--ink);font:600 17px Barlow,sans-serif;text-align:left;padding:4px 0;min-height:56px;margin-top:6px}
@@ -213,7 +216,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
 .pages{display:flex;height:100vh;height:100dvh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
 .pages::-webkit-scrollbar{display:none}
 .page{position:relative;flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;overscroll-behavior-y:contain;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;background:var(--card);border-top:1px solid var(--line);padding:6px max(2vw,6px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(11,37,48,.08)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--card);border-top:1px solid var(--line);padding:6px max(2vw,6px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(11,37,48,.08)}
 .tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--mute);font:600 13px/1.2 Barlow,sans-serif;min-height:58px;border-radius:14px;max-width:150px;width:100%;justify-self:center;padding:0 2px}
 .tab .ib{display:grid;place-items:center;width:56px;height:32px;border-radius:999px;transition:background .2s}
 .tab svg{width:24px;height:24px}
@@ -301,6 +304,8 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
         <div><label for="oPes">Tamanho (pés)</label><input id="oPes" inputmode="decimal" placeholder="83"></div>
         <div><label for="oPreco">Preço por pé (R$)</label><input id="oPreco" inputmode="decimal"></div>
       </div>
+      <button type="button" class="sw" id="oPlano" role="switch" aria-checked="false"><span>Plano fixo mensal<small>2 mergulhos no mês pelo valor que você combinar</small></span><i class="tg"></i></button>
+      <div id="oMenB" hidden><label for="oMensal">2 mergulhos no mês por (R$)</label><input id="oMensal" inputmode="decimal" placeholder="Valor dos 2 mergulhos"><div class="hint" id="oMenH"></div></div>
     </div>
 
     <div class="tot" aria-live="polite">
@@ -316,8 +321,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
       <div class="chips" id="oChips"></div>
       <div id="oExtras"></div>
       <button type="button" class="addx" id="oAddX">+ Outro serviço extra</button>
-      <label for="oDesc">Desconto (R$ ou %)</label><input id="oDesc" inputmode="decimal" placeholder="Ex.: 100,00 ou 10%">
-      <button type="button" class="sw" id="oPlano" role="switch" aria-checked="false"><span>Plano mensal<small>2 limpezas no mês, uma a cada 15 dias</small></span><i class="tg"></i></button>
+      <div id="oDescB"><label for="oDesc">Desconto (R$ ou %)</label><input id="oDesc" inputmode="decimal" placeholder="Ex.: 100,00 ou 10%"></div>
       <div class="row2">
         <div><label for="oVal">Validade (dias)</label><input id="oVal" inputmode="numeric"></div>
         <div><label for="oPag">Pagamento</label><input id="oPag"></div>
@@ -329,6 +333,20 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <div class="hint" style="text-align:center;margin-top:10px">No celular, o PDF abre o menu de compartilhar: escolha o WhatsApp do cliente.</div>
   </div>
 </section>
+
+<!-- 5. Preços -->
+<section class="page sub2" id="pg4" role="tabpanel" aria-label="Preços">
+  <div class="pw">
+    <h2 class="ptitle"><span>Preços</span></h2>
+    <div class="card"><h3>Mergulho avulso</h3><div style="font:700 30px/1.1 'Barlow Condensed',sans-serif" id="pAv"></div><div class="hint">Valor fixo para um mergulho só.</div></div>
+    <div class="card" style="margin-top:12px"><h3>Mensal, 2 mergulhos no mês</h3>
+      <div class="hint" style="margin:0 0 8px">Coloque o valor fechado do mês para cada tamanho. O orçamento usa esse valor quando o plano mensal está ligado.</div>
+      <div id="pCats"></div>
+      <button type="button" class="addx" id="pAdd">+ Outro tamanho</button>
+    </div>
+    <div class="hint" style="text-align:center;margin-top:10px">Salva sozinho enquanto você digita.</div>
+  </div>
+</section>
 </div>
 
 <nav class="tabs" id="tabs" role="tablist" aria-label="Telas">
@@ -336,6 +354,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   <button class="tab" role="tab" aria-selected="false" aria-controls="pg1" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg></span>Calendário</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="pg2" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2.5 5.5h-13zM12 3v10M12 4l6 7h-6"/><path d="M2 21.5c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></svg></span>Barcos</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="pg3" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></span>Orçamento</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg4" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h7a1.5 1.5 0 011.5 1.5v7L12 20.5 3.5 12z"/><circle cx="16.2" cy="7.8" r="1.3"/></svg></span>Preços</button>
 </nav>
 
 <datalist id="marinas"></datalist>
@@ -358,6 +377,8 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <div><label for="bPes">Tamanho (pés)</label><input id="bPes" inputmode="decimal"></div>
     <div><label for="bHora">Horário de costume</label><input id="bHora" type="time"></div>
   </div>
+  <label for="bMensal">Plano fixo: 2 mergulhos no mês por (R$)</label><input id="bMensal" inputmode="decimal" placeholder="Valor combinado com este barco">
+  <div class="hint">Deixe vazio se este barco não tem plano combinado.</div>
   <div class="hint" id="bInfo"></div>
   <div class="more" id="bMore">
     <button type="button" class="btn ghost" id="bAgendar">Agendar limpeza</button>
@@ -467,9 +488,11 @@ const waLink=t=>{const d=digits(t);if(d.length<10)return '';return 'https://wa.m
 function lsGet(k){try{return JSON.parse(localStorage.getItem('casco.'+k)||'null')}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem('casco.'+k,JSON.stringify(v))}catch(e){toast('Memória do celular cheia: não salvou')}}
 const CFG={nome:'J R Yacht Services',slogan:'Professional Yacht Cleaning',semLogo:false,doc:'',tel:'',pix:'',preco:15,intervalo:15,validade:15,pag:'PIX / transferência',logo:'',seq:0};
+// valor fechado do mês (2 mergulhos) por tamanho; quem coloca o valor é o usuário
+const TAB0=()=>[[80,85],[70,79],[60,69],[50,59]].map(x=>({de:String(x[0]),ate:String(x[1]),v:''}));
 let logoPadrao='';
 const logoAtual=()=>cfg.logo||(cfg.semLogo?'':logoPadrao);
-let cfg=Object.assign({},CFG),barcos=[],serv=[];
+let cfg=Object.assign({},CFG,{tabela:TAB0()}),barcos=[],serv=[];
 const saveB=()=>lsSet('barcos',barcos),saveS=()=>lsSet('serv',serv),saveC=()=>lsSet('cfg',cfg);
 const boat=id=>barcos.find(b=>b.id===id);
 const bName=id=>{const b=boat(id);return b?b.nome:'(barco excluído)'};
@@ -610,7 +633,7 @@ function renderBoats(){const q=$('bSearch').value.trim().toLowerCase(),t=hoje();
   $('bSearch').hidden=barcos.length<5&&!q;
   $('boats').innerHTML=l.length?l.map(b=>{const u=ultima(b.id),p=proxima(b.id);
     return '<button class="boat" data-boat="'+b.id+'"><div class="bt"><span class="bn">'+esc(b.nome)+'</span>'+(b.pes?'<span class="bp">'+nPes(b.pes)+' pés</span>':'')+'</div>'+
-      '<div class="bm">'+esc([b.cli,local(b)].filter(Boolean).join(' · ')||'Sem cliente e marina')+'</div>'+
+      '<div class="bm">'+esc([b.cli,local(b)].filter(Boolean).join(' · ')||'Sem cliente e marina')+'</div>'+(num(b.mensal)?'<div class="bm"><b>Plano fixo: 2 mergulhos por '+R(num(b.mensal))+'</b></div>':'')+
       '<div class="bd"><div class="gf">Última limpeza<b>'+(u?dmy(u):'—')+'</b></div><div class="'+(p&&p<t?'gl':'gp')+'">Próxima limpeza<b>'+(p?dmy(p):'—')+'</b></div></div></button>'}).join(''):
     '<div class="free">'+(q?'Nenhum barco encontrado.':'<b>Nenhum barco ainda.</b>Toque em "Novo barco" para cadastrar.')+'</div>';
   $('marinas').innerHTML=[...new Set(barcos.map(b=>b.marina).filter(Boolean))].map(m=>'<option value="'+esc(m)+'">').join('')}
@@ -620,11 +643,11 @@ $('newBoat').onclick=()=>abrirBoat(null);
 let curB=null;
 function abrirBoat(id){curB=id;const b=boat(id)||{};
   $('bTitle').textContent=id?b.nome:'Novo barco';$('bSub').textContent=id&&b.pes?nPes(b.pes)+' pés':'';
-  $('bNome').value=b.nome||'';$('bCli').value=b.cli||'';$('bDoc').value=b.doc||'';$('bTel').value=b.tel||'';$('bMar').value=b.marina||'';$('bVaga').value=b.vaga||'';$('bPes').value=b.pes?nPes(b.pes):'';$('bHora').value=b.hora||'';
+  $('bNome').value=b.nome||'';$('bCli').value=b.cli||'';$('bDoc').value=b.doc||'';$('bTel').value=b.tel||'';$('bMar').value=b.marina||'';$('bVaga').value=b.vaga||'';$('bPes').value=b.pes?nPes(b.pes):'';$('bHora').value=b.hora||'';$('bMensal').value=b.mensal?campoR(b.mensal):'';
   const u=id&&ultima(id),p=id&&proxima(id);
-  $('bInfo').textContent=id?'Última limpeza: '+(u?dmy(u):'—')+' · Próxima: '+(p?dmy(p):'—')+(b.pes?' · Orçamento: '+R(num(b.pes)*num(cfg.preco)):''):'';
+  $('bInfo').textContent=id?'Última limpeza: '+(u?dmy(u):'—')+' · Próxima: '+(p?dmy(p):'—')+(b.pes?' · Avulso: '+R(num(b.pes)*num(cfg.preco))+(!num(b.mensal)&&mensalDe(b.pes)?' · Mensal pela aba Preços: '+R(mensalDe(b.pes)):''):''):'';
   $('bMore').hidden=!id;abrir('dBoat')}
-function lerBoat(){return{nome:$('bNome').value.trim(),cli:$('bCli').value.trim(),doc:$('bDoc').value.trim(),tel:$('bTel').value.trim(),marina:$('bMar').value.trim(),vaga:$('bVaga').value.trim(),pes:num($('bPes').value)||'',hora:$('bHora').value}}
+function lerBoat(){return{nome:$('bNome').value.trim(),cli:$('bCli').value.trim(),doc:$('bDoc').value.trim(),tel:$('bTel').value.trim(),marina:$('bMar').value.trim(),vaga:$('bVaga').value.trim(),pes:num($('bPes').value)||'',hora:$('bHora').value,mensal:num($('bMensal').value)||''}}
 function salvarBoat(){const v=lerBoat();if(!v.nome){toast('Falta o nome da embarcação');$('bNome').focus();return null}
   let b=boat(curB);if(b)Object.assign(b,v);else{b=Object.assign({id:uid()},v);barcos.push(b);curB=b.id}
   saveB();renderAll();return b}
@@ -664,9 +687,9 @@ $('sDel').onclick=()=>{const s=serv.find(x=>x.id===curS);if(!s)return;const ante
 const ESCOPO=['Casco','Hélice','Leme','Eixo','Bow thruster','Estabilizadores'],ESC0=[1,1,1,1,0,0];
 const XTRAS=['Troca de ânodos','Polimento de hélice','Limpeza de linha d\'água','Inspeção com fotos'];
 let orc=null;
-function orcNovo(){return{b:'',escopo:ESC0.slice(),extras:[],plano:false,desc:'',pes:'',preco:nPreco(),val:String(cfg.validade||15),pag:cfg.pag||'',obs:''}}
+function orcNovo(){return{mensal:null,b:'',escopo:ESC0.slice(),extras:[],plano:false,desc:'',pes:'',preco:nPreco(),val:String(cfg.validade||15),pag:cfg.pag||'',obs:''}}
 const nPreco=()=>String(num(cfg.preco)||15).replace('.',',');
-function orcDe(bid){orc=orcNovo();orc.b=bid;renderOrc(true)}
+function orcDe(bid){orc=orcNovo();orc.b=bid;orc.plano=!!num((boat(bid)||{}).mensal);renderOrc(true)}
 function fillOrcBoat(){const b=boat(orc.b);$('oNew').hidden=!!b;if(b)$('oPes').value=b.pes?nPes(b.pes):''}
 function renderOrc(full){
   $('oBoat').innerHTML='<option value="">Novo cliente (digitar)</option>'+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+b.id+'">'+esc(b.nome)+(b.pes?' · '+nPes(b.pes)+' pés':'')+'</option>').join('');
@@ -678,19 +701,31 @@ function renderOrc(full){
   $('oPlano').setAttribute('aria-checked',orc.plano);calcOrc()}
 function renderExtras(){$('oChips').innerHTML=XTRAS.map(t=>'<button type="button" class="chip" data-x="'+esc(t)+'" aria-pressed="'+orc.extras.some(x=>x.d===t)+'">'+esc(t)+'</button>').join('');
   $('oExtras').innerHTML=orc.extras.map((x,i)=>'<div class="xrow"><input data-xi="'+i+'" data-k="d" value="'+esc(x.d)+'" placeholder="Serviço extra" aria-label="Serviço extra"><input data-xi="'+i+'" data-k="v" value="'+esc(x.v)+'" inputmode="decimal" placeholder="R$" aria-label="Valor"><button type="button" class="x" data-xdel="'+i+'" aria-label="Remover">×</button></div>').join('')}
-function contas(){const pes=num($('oPes').value),preco=num($('oPreco').value),base=pes*preco,q=orc.plano?2:1;
+const faixa=c=>{const a=num(c.de),b=num(c.ate)||a;return[Math.min(a,b),Math.max(a,b)]};
+// valor mensal da tabela para o tamanho (0 = sem valor). 79,5 pés conta como 79.
+function mensalDe(pes){const p=Math.floor(num(pes)),c=p&&cfg.tabela.find(c=>{const f=faixa(c);return num(c.v)&&f[0]&&p>=f[0]&&p<=f[1]});return c?num(c.v):0}
+const campoR=v=>String(num(v)).replace('.',',');
+function contasPlano(){const pes=num($('oPes').value),preco=num($('oPreco').value),base=pes*preco,fechado=num($('oMensal').value);
+  const extras=orc.extras.filter(x=>x.d||num(x.v)).map(x=>({d:x.d||'Serviço extra',v:num(x.v)})),sx=extras.reduce((a,x)=>a+x.v,0);
+  const cheio=Math.max(base*2,fechado);return{pes,preco,base,q:2,extras,sx,sub:cheio+sx,desc:cheio-fechado,dpct:0,fechado,falta:!fechado,total:fechado?fechado+sx:0}}
+function contas(){if(orc.plano)return contasPlano();
+  const pes=num($('oPes').value),preco=num($('oPreco').value),base=pes*preco,q=1;
   const extras=orc.extras.filter(x=>x.d||num(x.v)).map(x=>({d:x.d||'Serviço extra',v:num(x.v)})),sx=extras.reduce((a,x)=>a+x.v,0);
   const sub=base*q+sx,dr=String(orc.desc).trim();let desc=0,dpct=0;
   if(/%$/.test(dr)){dpct=num(dr.slice(0,-1));desc=sub*dpct/100}else desc=num(dr);
   desc=Math.min(desc,sub);return{pes,preco,base,q,extras,sx,sub,desc,dpct,total:sub-desc}}
-function calcOrc(){const c=contas();$('oTotal').textContent=R(c.total)+(orc.plano?' /mês':'');$('oTotBtn').textContent=c.total?' · '+R(c.total):'';
+function calcOrc(){$('oMenB').hidden=!orc.plano;$('oDescB').hidden=orc.plano;
+  if(orc.plano){const pb=num((boat(orc.b)||{}).mensal),tb=pb||mensalDe($('oPes').value),pe=num($('oPes').value);if(orc.mensal===null)$('oMensal').value=tb?campoR(tb):'';
+    $('oMenH').textContent=pb?'Plano fixo combinado com '+bName(orc.b)+'.':!pe?'Informe o tamanho em pés.':tb?'Valor da aba Preços. Pode mudar só para este orçamento.':'Sem valor para '+nPes(pe)+' pés na aba Preços. Digite aqui ou cadastre lá.'}
+  const c=contas();$('oTotal').innerHTML=c.falta?'<span style="font-size:.6em">Falta o valor mensal</span>':R(c.total)+(orc.plano?'<span style="font-size:.45em"> /mês</span>':'');$('oTotBtn').textContent=c.total?' · '+R(c.total):'';
   const L=[];if(c.pes)L.push([nPes(c.pes)+' pés × '+R(c.preco),R(c.base)]);
-  if(orc.plano&&c.pes)L.push(['Plano mensal: 2 limpezas',R(c.base*2)]);
+  if(orc.plano&&c.pes)L.push(['2 mergulhos avulsos',R(c.base*2)]);
   c.extras.forEach(x=>L.push([x.d,R(x.v)]));
-  if(c.desc)L.push(['Desconto'+(c.dpct?' '+String(c.dpct).replace('.',',')+'%':''),'− '+R(c.desc)]);
+  if(c.desc)if(!c.falta)L.push([(orc.plano?'Desconto do plano mensal':'Desconto')+(c.dpct?' '+String(c.dpct).replace('.',',')+'%':''),'− '+R(c.desc)]);
   $('oLines').innerHTML=L.length?L.map(l=>'<li><span>'+esc(l[0])+'</span><span>'+l[1]+'</span></li>').join(''):'<li><span>Informe o tamanho em pés</span><span></span></li>'}
-$('oBoat').onchange=()=>{orc.b=$('oBoat').value;fillOrcBoat();if(!orc.b)['oNome','oCli','oDoc','oTel','oMar','oVaga','oPes'].forEach(i=>$(i).value='');calcOrc()};
-['oPes','oPreco'].forEach(i=>$(i).oninput=calcOrc);
+$('oBoat').onchange=()=>{orc.b=$('oBoat').value;orc.mensal=null;orc.plano=!!num((boat(orc.b)||{}).mensal);$('oPlano').setAttribute('aria-checked',orc.plano);fillOrcBoat();if(!orc.b)['oNome','oCli','oDoc','oTel','oMar','oVaga','oPes'].forEach(i=>$(i).value='');calcOrc()};
+$('oPes').oninput=()=>{orc.mensal=null;calcOrc()};$('oPreco').oninput=calcOrc;
+$('oMensal').oninput=()=>{orc.mensal=$('oMensal').value;calcOrc()};
 $('oDesc').oninput=()=>{orc.desc=$('oDesc').value;calcOrc()};
 $('oVal').oninput=()=>orc.val=$('oVal').value;$('oPag').oninput=()=>orc.pag=$('oPag').value;$('oObs').oninput=()=>orc.obs=$('oObs').value;
 $('oScope').onchange=e=>{const i=e.target.dataset.sc;if(i!=null)orc.escopo[+i]=e.target.checked?1:0};
@@ -707,9 +742,10 @@ function cliente(){const b=boat(orc.b);if(b)return Object.assign({},b,{pes:num($
   return{nome:$('oNome').value.trim(),cli:$('oCli').value.trim(),doc:$('oDoc').value.trim(),tel:$('oTel').value.trim(),marina:$('oMar').value.trim(),vaga:$('oVaga').value.trim(),pes:num($('oPes').value)||''}}
 // aprovado: guarda o barco (se for novo) e abre o agendamento
 $('oAprov').onclick=()=>{const c=cliente();if(!c.nome){toast('Falta o nome da embarcação');$('oNome').focus();return}
+  const comb=orc.plano?num($('oMensal').value):0;if(orc.plano&&!comb){toast('Falta o valor mensal');$('oMensal').focus();return}
   let b=boat(orc.b);
-  if(b){if(c.pes&&c.pes!==b.pes){b.pes=c.pes;saveB()}}
-  else{b=Object.assign({id:uid(),hora:''},c);barcos.push(b);saveB();orc.b=b.id;renderOrc(false);fillOrcBoat();toast(b.nome+' cadastrado nos barcos')}
+  if(b){if(comb&&comb!==num(b.mensal)){b.mensal=comb;saveB()}if(c.pes&&c.pes!==b.pes){b.pes=c.pes;saveB()}}
+  else{b=Object.assign({id:uid(),hora:'',mensal:comb||''},c);barcos.push(b);saveB();orc.b=b.id;renderOrc(false);fillOrcBoat();toast(b.nome+' cadastrado nos barcos')}
   renderAll();abrirServ(null,{b:b.id,d:addDays(hoje(),1)})};
 
 function pdfOrc(){
@@ -751,9 +787,9 @@ function pdfOrc(){
   // valores
   titulo('Valores');
   const rows=[];
-  if(c.pes)rows.push(['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),orc.plano?'2×':'1×',R(c.base*c.q)]);
+  if(c.pes)rows.push(orc.plano&&!c.desc?['Plano mensal · casco de '+nPes(c.pes)+' pés','2×',R(c.fechado)]:['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),orc.plano?'2×':'1×',R(c.base*c.q)]);
   c.extras.forEach(e=>rows.push([e.d,'1×',R(e.v)]));
-  if(c.desc)rows.push(['Desconto'+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','− '+R(c.desc)]);
+  if(c.desc)rows.push([(orc.plano?'Desconto do plano mensal':'Desconto')+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','- '+R(c.desc)]);
   doc.setFillColor(...SOFT);doc.rect(L,y-4.5,W,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
   doc.text('DESCRIÇÃO',L+2,y);doc.text('QTD.',Rt-42,y,{align:'right'});doc.text('VALOR',Rt-2,y,{align:'right'});y+=8;
   doc.setTextColor(...INK);doc.setFontSize(10.5);
@@ -778,8 +814,20 @@ function baixar(data,nome,tipo){
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
   const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 $('oPdf').onclick=()=>{const c=contas();if(!c.pes){toast('Informe o tamanho em pés');$('oPes').focus();return}
+  if(c.falta){toast('Falta o valor mensal');$('oMensal').focus();return}
   if(!cliente().nome){toast('Falta o nome da embarcação');$('oNome').focus();return}
   const r=pdfOrc();if(!r){toast('Gerador de PDF ainda carregando, tente de novo');return}baixar(r.data,r.nome,'application/pdf')};
+
+// ---------- 5. Preços ----------
+function dicaCat(c){const f=faixa(c),p=num(cfg.preco)||15;if(!f[0])return 'Informe o tamanho em pés.';
+  return '2 avulsos: '+R(f[0]*p*2)+(f[1]>f[0]?' a '+R(f[1]*p*2):'')}
+function renderPrecos(){$('pAv').textContent=R(num(cfg.preco)||15)+' por pé';
+  $('pCats').innerHTML=cfg.tabela.map((c,i)=>'<div class="pcat"><div class="prow">'+[['de','De (pés)'],['ate','Até'],['v','Valor do mês (R$)']].map(k=>'<div><label for="p'+k[0]+i+'">'+k[1]+'</label><input id="p'+k[0]+i+'" data-pi="'+i+'" data-k="'+k[0]+'" inputmode="decimal" value="'+esc(c[k[0]])+'"'+(k[0]==='v'?' placeholder="Seu valor"':'')+'></div>').join('')+
+    '<button type="button" class="x" data-pdel="'+i+'" aria-label="Remover tamanho">×</button></div><div class="hint" id="ph'+i+'">'+dicaCat(c)+'</div></div>').join('')}
+$('pCats').oninput=e=>{const i=e.target.dataset.pi;if(i==null)return;const c=cfg.tabela[+i];c[e.target.dataset.k]=e.target.value;$('ph'+i).textContent=dicaCat(c);saveC();calcOrc()};
+$('pCats').onclick=e=>{const b=e.target.closest('[data-pdel]');if(!b)return;const antes=JSON.stringify(cfg.tabela);cfg.tabela.splice(+b.dataset.pdel,1);saveC();renderPrecos();calcOrc();
+  toast('Tamanho removido',()=>{cfg.tabela=JSON.parse(antes);saveC();renderPrecos();calcOrc()})};
+$('pAdd').onclick=()=>{cfg.tabela.push({de:'',ate:'',v:''});saveC();renderPrecos();$('pde'+(cfg.tabela.length-1)).focus()};
 
 // ---------- ajustes ----------
 let logoTmp='';
@@ -799,23 +847,23 @@ $('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:b
 const lerTexto=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
 $('bkLoad').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lerTexto(f).then(t=>{const a=JSON.parse(t);if(!a||a.app!=='casco'||!Array.isArray(a.barcos))throw 0;
   return pergunta('Trocar os dados deste celular pelos do backup ('+a.barcos.length+' barcos)?','Restaurar').then(sim=>{if(!sim)return;
-  cfg=Object.assign({},CFG,a.cfg);barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];saveC();saveB();saveS();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')})}).catch(()=>toast('Arquivo de backup inválido'))};
+  cfg=Object.assign({},CFG,a.cfg);cfg.tabela=Array.isArray(cfg.tabela)?cfg.tabela.filter(x=>x&&typeof x==='object'):TAB0();barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];saveC();saveB();saveS();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')})}).catch(()=>toast('Arquivo de backup inválido'))};
 
 // ---------- abas e folhas ----------
 function abrir(id){const d=$(id);try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
 const pages=$('pages'),tabs=[...document.querySelectorAll('.tab')],calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let atual=0;
-function irPara(i,suave){i=Math.max(0,Math.min(3,i));pages.scrollTo({left:i*pages.clientWidth,behavior:suave&&!calmo?'smooth':'auto'})}
+function irPara(i,suave){i=Math.max(0,Math.min(tabs.length-1,i));pages.scrollTo({left:i*pages.clientWidth,behavior:suave&&!calmo?'smooth':'auto'})}
 function marcarAba(i){atual=i;tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1})}
 tabs.forEach((t,i)=>t.onclick=()=>irPara(i,true));
-$('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const i=Math.max(0,Math.min(3,atual+d));irPara(i,true);tabs[i].focus()};
+$('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const i=Math.max(0,Math.min(tabs.length-1,atual+d));irPara(i,true);tabs[i].focus()};
 pages.addEventListener('scroll',()=>{const i=Math.round(pages.scrollLeft/pages.clientWidth);if(i!==atual)marcarAba(i)},{passive:true});
 addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
 
 let dia0=hoje();
-function renderAll(){renderAgenda();renderCal();renderBoats();if(orc)renderOrc(false)}
+function renderAll(){renderAgenda();renderCal();renderBoats();renderPrecos();if(orc)renderOrc(false)}
 function boot(){
-  cfg=Object.assign({},CFG,lsGet('cfg'));if(!cfg.nome)cfg.nome=CFG.nome;barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];
+  cfg=Object.assign({},CFG,lsGet('cfg'));if(!Array.isArray(cfg.tabela))cfg.tabela=TAB0();if(!cfg.nome)cfg.nome=CFG.nome;barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];
   orc=orcNovo();renderOrc(true);renderAll();
   fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>{logoPadrao=f.result};f.readAsDataURL(b)}).catch(()=>{});
   // virou o dia com o app aberto: atualiza a agenda
