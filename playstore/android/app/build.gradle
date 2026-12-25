@@ -1,0 +1,72 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+// Chave de assinatura da Play Store: arquivo keystore.properties (no computador)
+// ou variáveis de ambiente (segredos do GitHub Actions). Nunca vai para o repositório.
+def chave = new Properties()
+def chaveArq = rootProject.file('keystore.properties')
+if (chaveArq.exists()) chaveArq.withInputStream { chave.load(it) }
+def lerChave = { String k, String env -> chave.getProperty(k) ?: System.getenv(env) }
+def chaveCaminho = lerChave('storeFile', 'PONTO_KEYSTORE_PATH')
+
+android {
+    namespace = "io.github.jeuryreis.ponto"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "io.github.jeuryreis.ponto"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode((System.getenv('PONTO_VERSION_CODE') ?: '1') as int)
+        versionName "1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        if (chaveCaminho) {
+            release {
+                storeFile file(chaveCaminho)
+                storePassword lerChave('storePassword', 'PONTO_KEYSTORE_PASSWORD')
+                keyAlias lerChave('keyAlias', 'PONTO_KEY_ALIAS')
+                keyPassword lerChave('keyPassword', 'PONTO_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (chaveCaminho) signingConfig signingConfigs.release
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

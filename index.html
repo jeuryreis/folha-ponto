@@ -658,7 +658,14 @@ function pdf(){
   const sy=bottom+20;doc.line(L,sy,L+65,sy);doc.line(R-70,sy,R-5,sy);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Assinatura Empregado',L,sy+4.6);doc.text('Assinatura Comandante',R-70,sy+4.6);
   return doc.output('arraybuffer')}
 let dlNs=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dlNs=n}).catch(()=>{})}catch(e){}
+// app Android (Play Store): grava o arquivo no aparelho e abre o compartilhar (WhatsApp, Drive, e-mail...)
+const nativo=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const b64=blob=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(blob)});
+function baixarNativo(data,nome,tipo){const FS=Capacitor.registerPlugin('Filesystem'),SH=Capacitor.registerPlugin('Share');
+  b64(new Blob([data],{type:tipo})).then(d=>FS.writeFile({path:nome,data:d,directory:'CACHE'})).then(r=>SH.share({title:nome,files:[r.uri]}))
+    .catch(e=>{if(!/cancel/i.test(String(e&&e.message||e)))toast('Não consegui salvar o arquivo')})}
 function baixar(data,nome,tipo){
+  if(nativo){baixarNativo(data,nome,tipo);return}
   if(dlNs){dlNs.save({filename:nome,data:new Blob([data],{type:tipo})}).then(()=>toast('Arquivo salvo')).catch(e=>{if(!e||e.code!=='declined')toast('Não consegui salvar o arquivo aqui')});return}
   const f=new File([data],nome,{type:tipo});
   if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
@@ -683,7 +690,7 @@ function boot(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();renderTop()}});
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 boot();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&!nativo)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const sc=document.createElement('script');sc.src='jspdf.umd.min.js';sc.onload=()=>{$('pdf').disabled=false};sc.onerror=()=>{$('status').textContent='Não consegui carregar o gerador de PDF. Recarregue a página.'};document.head.appendChild(sc);
 }
 </script>

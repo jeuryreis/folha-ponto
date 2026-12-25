@@ -1,0 +1,17 @@
+{
+  "name": "folha-ponto-android",
+  "private": true,
+  "scripts": {
+    "www": "node copiar-www.js",
+    "sync": "node copiar-www.js && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}

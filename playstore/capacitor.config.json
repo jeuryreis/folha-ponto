@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.jeuryreis.ponto",
+  "appName": "Marcação de Ponto",
+  "webDir": "www",
+  "android": { "backgroundColor": "#0b3b4a" },
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}
