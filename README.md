@@ -17,6 +17,7 @@ App de celular para quem faz limpeza de casco por mergulho: agenda do dia, calen
 - Dados da empresa, logo, chave PIX e preço por pé ficam no botão de ajustes, no topo da Agenda. Faça backup por lá.
 - **Não foi limpo:** guarda o dia e o motivo e já remarca, se tiver data.
 - **Orçamentos gerados:** cada PDF fica guardado no fim da aba Orçamento e pode ser aberto de novo.
+- **Cobrança:** escolha o barco, o serviço feito e se o cliente quer nota fiscal. O app monta a mensagem com o PIX ou a conta bancária para o WhatsApp, ou um PDF, e guarda o que falta receber. A nota fiscal em si é emitida fora do app. A equipe não vê esta aba.
 - **Duas pessoas (opcional):** com o Firebase ligado em `casco/config.js`, o proprietário e a equipe veem os mesmos dados. O passo a passo está em `casco/CONFIGURAR-NUVEM.md` e as permissões em `casco/firestore.rules`. Com `config.js` em `null`, o app funciona só no aparelho.
 - `casco/firebase.js` é o SDK do Firebase 13.5.1 empacotado com esbuild a partir de `casco/firebase-src.js`.
 

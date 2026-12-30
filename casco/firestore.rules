@@ -46,5 +46,10 @@ service cloud.firestore {
       allow create: if dono() || (equipe() && criadoPorMim());
       allow update, delete: if dono();
     }
+
+    // Cobranças: só o proprietário.
+    match /cobs/{id} {
+      allow read, write: if dono();
+    }
   }
 }

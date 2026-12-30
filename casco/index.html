@@ -89,6 +89,9 @@ h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
 .naob{display:block;width:100%;margin-top:8px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:600 16px Barlow,sans-serif}
 .naob:active{background:var(--soft)}
 .sync{font-size:15px;opacity:.85;margin-top:6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.seg .chip{border-radius:12px;min-height:50px;padding:6px 10px;line-height:1.2}
+.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:10px;font-size:15px;line-height:1.45}
 .aviso{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin:4px 0 12px}
 .aviso .btn{margin-top:10px;min-height:50px}
 .free{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:22px 18px;text-align:center;color:var(--mute);font-size:17px}
@@ -224,9 +227,9 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
 .pages{display:flex;height:100vh;height:100dvh;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
 .pages::-webkit-scrollbar{display:none}
 .page{position:relative;flex:0 0 100%;width:100%;height:100%;overflow-y:auto;overflow-x:hidden;scroll-snap-align:start;scroll-snap-stop:always;overscroll-behavior-y:contain;padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:var(--card);border-top:1px solid var(--line);padding:6px max(2vw,6px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(11,37,48,.08)}
-.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--mute);font:600 13px/1.2 Barlow,sans-serif;min-height:58px;border-radius:14px;max-width:150px;width:100%;justify-self:center;padding:0 2px}
-.tab .ib{display:grid;place-items:center;width:56px;height:32px;border-radius:999px;transition:background .2s}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;background:var(--card);border-top:1px solid var(--line);padding:6px max(2vw,6px) calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(11,37,48,.08)}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--mute);font:600 clamp(10.5px,3.05vw,13px)/1.2 Barlow,sans-serif;min-height:58px;border-radius:14px;max-width:150px;width:100%;justify-self:center;padding:0 2px}
+.tab .ib{display:grid;place-items:center;width:100%;max-width:56px;height:32px;border-radius:999px;transition:background .2s}
 .tab svg{width:24px;height:24px}
 .tab[aria-selected=true]{color:var(--red)}
 .tab[aria-selected=true] .ib{background:var(--todaybg)}
@@ -235,7 +238,6 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
 .toast button{background:none;border:0;color:var(--red);font:700 16px Barlow,sans-serif;min-height:40px;padding:0 4px;filter:brightness(1.3)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:380px){
-  .tab{font-size:12px}.tab .ib{width:48px}
   .dlg{padding:8px 14px 0}
   .xrow{grid-template-columns:minmax(0,1fr) 96px 44px}
   .checks{grid-template-columns:1fr}
@@ -345,8 +347,39 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   </div>
 </section>
 
-<!-- 5. Preços -->
-<section class="page sub2" id="pg4" role="tabpanel" aria-label="Preços">
+<!-- 5. Cobrança (só o proprietário) -->
+<section class="page sub2" id="pg4" role="tabpanel" aria-label="Cobrança" data-dono>
+  <div class="pw">
+    <h2 class="ptitle"><span>Cobrança</span><button class="add" id="kClear" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">Limpar</button></h2>
+    <div class="card">
+      <label for="kBoat">Embarcação</label><select id="kBoat"></select>
+      <div class="hint" id="kInfo"></div>
+      <h3 style="margin-top:16px">Serviço feito</h3>
+      <div class="seg" id="kTipo"><button type="button" class="chip" data-kt="a">Limpeza avulsa</button><button type="button" class="chip" data-kt="m">Plano mensal, 2 mergulhos</button><button type="button" class="chip" data-kt="x" style="grid-column:1/-1">Só serviço extra</button></div>
+      <div class="row2">
+        <div id="kValB"><label for="kVal">Valor (R$)</label><input id="kVal" inputmode="decimal"></div>
+        <div><label for="kData">Data do serviço</label><input id="kData" type="date"></div>
+      </div>
+      <h3 style="margin-top:16px">Serviço extra</h3>
+      <div class="chips" id="kChips"></div>
+      <div id="kExtras"></div>
+      <button type="button" class="addx" id="kAddX">+ Outro serviço extra</button>
+      <button type="button" class="sw" id="kNf" role="switch" aria-checked="false"><span>Cliente quer nota fiscal<small id="kNfT"></small></span><i class="tg"></i></button>
+      <div id="kDocB" hidden><label for="kDoc">CPF ou CNPJ para a nota</label><input id="kDoc" inputmode="numeric" data-mask="doc"></div>
+      <label for="kVenc">Vencimento</label><input id="kVenc" type="date">
+    </div>
+    <div class="tot" aria-live="polite"><small>Total a cobrar</small><div class="big" id="kTotal">R$ 0,00</div></div>
+    <div class="card"><h3>Mensagem para o cliente</h3><div class="msg" id="kMsg"></div>
+      <button type="button" class="btn ghost" id="kPag">Mudar dados de pagamento</button></div>
+    <button class="btn ok" id="kZap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/></svg>Cobrar pelo WhatsApp</button>
+    <button class="btn red" id="kPdf">Gerar PDF da cobrança</button>
+    <div class="sec">Cobranças <span class="n" id="kN">0</span></div>
+    <div id="kList"></div>
+  </div>
+</section>
+
+<!-- 6. Preços -->
+<section class="page sub2" id="pg5" role="tabpanel" aria-label="Preços">
   <div class="pw">
     <h2 class="ptitle"><span>Preços</span></h2>
     <div class="card"><h3>Mergulho avulso</h3><div style="font:700 30px/1.1 'Barlow Condensed',sans-serif" id="pAv"></div><div class="hint">Valor fixo para um mergulho só.</div></div>
@@ -365,7 +398,8 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   <button class="tab" role="tab" aria-selected="false" aria-controls="pg1" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg></span>Calendário</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="pg2" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13h18l-2.5 5.5h-13zM12 3v10M12 4l6 7h-6"/><path d="M2 21.5c2 0 2-1 4-1s2 1 4 1 2-1 4-1 2 1 4 1 2-1 4-1"/></svg></span>Barcos</button>
   <button class="tab" role="tab" aria-selected="false" aria-controls="pg3" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></span>Orçamento</button>
-  <button class="tab" role="tab" aria-selected="false" aria-controls="pg4" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h7a1.5 1.5 0 011.5 1.5v7L12 20.5 3.5 12z"/><circle cx="16.2" cy="7.8" r="1.3"/></svg></span>Preços</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg4" tabindex="-1" data-dono><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12.5" rx="2"/><circle cx="12" cy="12.2" r="2.6"/><path d="M6.5 9.5v.01M17.5 15v.01"/></svg></span>Cobrança</button>
+  <button class="tab" role="tab" aria-selected="false" aria-controls="pg5" tabindex="-1"><span class="ib"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5h7a1.5 1.5 0 011.5 1.5v7L12 20.5 3.5 12z"/><circle cx="16.2" cy="7.8" r="1.3"/></svg></span>Preços</button>
 </nav>
 
 <datalist id="marinas"></datalist>
@@ -395,6 +429,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <button type="button" class="btn ghost" id="bAgendar">Agendar limpeza</button>
     <button type="button" class="btn ghost" id="bHoje">Registrar limpeza feita hoje</button>
     <button type="button" class="btn ghost" id="bOrc">Fazer orçamento deste barco</button>
+    <button type="button" class="btn ghost" id="bCob" data-dono>Cobrar este barco</button>
     <button type="button" class="btn danger" id="bDel" data-dono>Excluir embarcação</button>
   </div>
   <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
@@ -445,6 +480,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <div><label for="cTel">Telefone / WhatsApp</label><input id="cTel" inputmode="tel" data-mask="tel"></div>
   </div>
   <label for="cPix">Chave PIX</label><input id="cPix">
+  <label for="cBanco">Conta bancária para cobrança (opcional)</label><textarea id="cBanco" maxlength="300" placeholder="Titular, banco, agência e conta"></textarea>
   <div class="row2">
     <div><label for="cPreco">Preço por pé (R$)</label><input id="cPreco" inputmode="decimal"></div>
     <div><label for="cInt">Dias entre limpezas</label><input id="cInt" inputmode="numeric"></div>
@@ -478,6 +514,18 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   <ul class="hist" id="gLin" style="margin-top:8px"></ul>
   <button type="button" class="btn red" id="gPdf">Abrir PDF</button>
   <button type="button" class="btn danger" id="gDel" style="margin-top:12px" data-dono>Excluir orçamento</button>
+  <div class="acts" style="grid-template-columns:1fr"><button type="button" class="btn ghost" data-close>Fechar</button></div>
+</div></dialog>
+
+<!-- cobrança guardada -->
+<dialog id="dCob"><div class="dlg">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2 id="qTit"></h2><small id="qSub"></small></div>
+  <ul class="hist" id="qLin" style="margin-top:8px"></ul>
+  <button type="button" class="btn ok" id="qPago"></button>
+  <button type="button" class="btn ghost" id="qZap">Enviar de novo pelo WhatsApp</button>
+  <button type="button" class="btn ghost" id="qPdf">Abrir PDF</button>
+  <button type="button" class="btn danger" id="qDel" style="margin-top:12px">Excluir cobrança</button>
   <div class="acts" style="grid-template-columns:1fr"><button type="button" class="btn ghost" data-close>Fechar</button></div>
 </div></dialog>
 
@@ -545,7 +593,7 @@ const waLink=t=>{const d=digits(t);if(d.length<10)return '';return 'https://wa.m
 // dados guardados no aparelho
 function lsGet(k){try{return JSON.parse(localStorage.getItem('casco.'+k)||'null')}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem('casco.'+k,JSON.stringify(v))}catch(e){toast('Memória do celular cheia: não salvou')}}
-const CFG={nome:'J R Yacht Services',slogan:'Professional Yacht Cleaning',semLogo:false,doc:'',tel:'',pix:'',preco:15,intervalo:15,validade:15,pag:'PIX / transferência',logo:'',seq:0};
+const CFG={nome:'J R Yacht Services',slogan:'Professional Yacht Cleaning',semLogo:false,doc:'',tel:'',pix:'',banco:'',preco:15,intervalo:15,validade:15,pag:'PIX / transferência',logo:'',seq:0};
 // valor fechado do mês (2 mergulhos) por tamanho; quem coloca o valor é o usuário
 const TAB0=()=>[[80,85],[70,79],[60,69],[50,59]].map(x=>({de:String(x[0]),ate:String(x[1]),v:''}));
 let logoPadrao='';
@@ -553,7 +601,8 @@ let eu=lsGet('eu'),membros=lsGet('membros')||{}; // quem entrou neste celular (n
 const souEquipe=()=>!!eu&&eu.papel==='equipe',nomeDe=u=>membros[u]&&membros[u].nome||'',porQuem=(s,semHtml)=>{const n=s.quem&&nomeDe(s.quem);return n?' por '+(semHtml?n:esc(n)):''};
 const podeExcluir=s=>!souEquipe()||(s.st==='p'&&s.por===eu.uid);
 const logoAtual=()=>cfg.logo||(cfg.semLogo?'':logoPadrao);
-let cfg=Object.assign({},CFG,{tabela:TAB0()}),barcos=[],serv=[],orcs=[];
+let cfg=Object.assign({},CFG,{tabela:TAB0()}),barcos=[],serv=[],orcs=[],cobs=[];
+const saveK=()=>{lsSet('cobs',cobs);enviar('cobs')};
 const saveB=()=>{lsSet('barcos',barcos);enviar('barcos')},saveS=()=>{lsSet('serv',serv);enviar('serv')},saveO=()=>{lsSet('orcs',orcs);enviar('orcs')},saveC=()=>{lsSet('cfg',cfg);enviarCfg()};
 // volta um item ao que era, sem mexer nos outros (o outro celular pode ter mudado algo nesse meio tempo)
 const repor=(l,o)=>{const i=l.findIndex(x=>x.id===o.id);if(i<0)l.push(o);else l[i]=o};
@@ -604,7 +653,7 @@ function jobCard(s,tipo){const b=boat(s.b)||{},wa=waLink(b.tel);
   const meta=[local(b)&&'<b>'+esc(local(b))+'</b>',b.cli&&esc(b.cli),b.pes&&nPes(b.pes)+' pés'].filter(Boolean).join(' · ');
   return '<div class="job'+(tipo==='l'?' late':tipo==='f'?' done':tipo==='n'?' nao':'')+'"><div class="jt">'+(s.h?'<span class="jh">'+esc(s.h)+'</span>':'')+'<span class="jn">'+esc(b.nome||'(barco excluído)')+'</span></div>'+
     '<div class="jm">'+(tipo==='l'?'<b style="color:var(--red)">Previsto para '+dm(s.d)+' ('+diffDays(s.d,hoje())+' dias de atraso)</b><br>':'')+meta+(s.obs?'<br>'+esc(s.obs):'')+(tipo==='n'?'<br><b>Não foi limpo'+porQuem(s)+(s.motivo?':</b> '+esc(s.motivo):'</b>')+'<br>Próxima: '+(proxima(s.b)?dm(proxima(s.b)):'sem data'):'')+'</div>'+
-    (tipo==='n'?'':tipo==='f'?'<div class="okline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Limpo'+porQuem(s)+' · próxima '+(proxima(s.b)?dm(proxima(s.b)):'—')+'</div>':
+    (tipo==='n'?'':tipo==='f'?'<div class="okline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Limpo'+porQuem(s)+' · próxima '+(proxima(s.b)?dm(proxima(s.b)):'—')+(souEquipe()?'':cobs.some(c=>c.b===s.b&&c.dt===s.d)?'<span style="margin-left:auto">Cobrado</span>':'<button type="button" data-cobrar="'+s.b+'">Cobrar</button>')+'</div>':
     '<div class="ja"><button class="done-btn" data-done="'+s.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Concluir limpeza</button>'+
     (wa?'<a class="sq wa" href="'+wa+'" target="_blank" rel="noopener" aria-label="WhatsApp de '+esc(b.nome)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 2 1-.5 1.6c-3.5.3-7.6-3.8-7.3-7.3l1.6-.5 1 2z" fill="currentColor" stroke="none"/></svg></a>':'')+
     '<button class="sq" data-edit="'+s.id+'" aria-label="Remarcar ou excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></svg></button></div><button class="naob" data-nao="'+s.id+'">Não foi limpo</button>')+'</div>'}
@@ -634,6 +683,8 @@ function renderAgenda(){const t=hoje(),dt=new Date();
   renderBadge()}
 document.addEventListener('click',e=>{const d=e.target.closest('[data-done]');if(d){concluir(d.dataset.done);return}
   const nn=e.target.closest('[data-nao]');if(nn){abrirNao(nn.dataset.nao);return}
+  const cb=e.target.closest('[data-cobrar]');if(cb){cobrarBarco(cb.dataset.cobrar);return}
+  const qb=e.target.closest('[data-cob]');if(qb){abrirCob(qb.dataset.cob);return}
   const og=e.target.closest('[data-orc]');if(og){abrirOrc(og.dataset.orc);return}
   const ed=e.target.closest('[data-edit]');if(ed){abrirServ(ed.dataset.edit);return}
   const c=e.target.closest('[data-close]');if(c){c.closest('dialog').close()}});
@@ -736,6 +787,7 @@ $('fBoat').onsubmit=e=>{e.preventDefault();const novo=!curB,b=salvarBoat();if(!b
 $('bAgendar').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();abrirServ(null,{b:b.id})};
 $('bHoje').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();limpezaAvulsa(b.id)};
 $('bOrc').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();orcDe(b.id);irPara(3,true)};
+$('bCob').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();cobrarBarco(b.id)};
 $('bDel').onclick=()=>{const b=boat(curB);if(!b)return;const n=doBarco(b.id).length;
   pergunta('Excluir '+b.nome+(n?' e as '+n+' limpezas dele na agenda e no histórico':'')+'?','Excluir').then(sim=>{if(!sim)return;
   const bb=copia(b),ss=copia(doBarco(b.id));
@@ -857,7 +909,7 @@ $('gDel').onclick=()=>{const o=orcs.find(x=>x.id===curO);if(!o)return;pergunta('
 
 function pdfOrc(o){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
-  const c=o.c,k=o.k,doc=new J({unit:'mm',format:'a4'}),L=18,Rt=192,W=Rt-L,hojeS=o.d,nro=o.nro;
+  const c=o.c,k=o.k,doc=new J({unit:'mm',format:'a4'}),L=18,Rt=192,W=Rt-L,hojeS=o.d,nro=o.nro,cb=o.tipo==='cob';
   const SEA=[7,48,92],INK=[11,37,48],MUTE=[91,112,122],LINE=[221,230,234],SOFT=[244,247,248];
   // cabeçalho: logo e dados da empresa em fundo branco, nas cores da marca
   const NAVY=[7,48,92],PRATA=[178,184,190];
@@ -870,7 +922,7 @@ function pdfOrc(o){
   doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(...MUTE);
   const hl=[cfg.doc&&(digits(cfg.doc).length>11?'CNPJ ':'CPF ')+cfg.doc,cfg.tel&&'WhatsApp '+cfg.tel].filter(Boolean);
   if(hl.length)doc.text(hl.join('  ·  '),x,hy);
-  doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('ORÇAMENTO',Rt,19,{align:'right'});
+  doc.setTextColor(...NAVY);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(cb?'COBRANÇA':'ORÇAMENTO',Rt,19,{align:'right'});
   doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MUTE);doc.text('Nº '+nro,Rt,25,{align:'right'});doc.text(dmy(hojeS),Rt,30,{align:'right'});
   doc.setDrawColor(...NAVY);doc.setLineWidth(1.2);doc.line(L,42,Rt,42);doc.setDrawColor(...PRATA);doc.setLineWidth(.4);doc.line(L,43.6,Rt,43.6);
   doc.setTextColor(...INK);
@@ -884,35 +936,37 @@ function pdfOrc(o){
     doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...INK);doc.text(doc.splitTextToSize(String(f[1]),colW-4)[0],cx,cy+4.8)});
   y+=Math.ceil(campos.length/2)*11+5;
   // escopo
-  titulo('Escopo do serviço');
-  const esc0=ESCOPO.filter((t,i)=>o.escopo[i]).map(t=>t.toLowerCase());
+  titulo(cb?'Serviço realizado':'Escopo do serviço');
+  const esc0=ESCOPO.filter((t,i)=>!cb&&o.escopo[i]).map(t=>t.toLowerCase());
   const lista=esc0.length?esc0.slice(0,-1).join(', ')+(esc0.length>1?' e ':'')+esc0[esc0.length-1]:'casco';
   doc.setFont('helvetica','normal');doc.setFontSize(10.5);
-  const linhas=doc.splitTextToSize('Limpeza subaquática por mergulho de '+lista+(o.escopo[4]||o.escopo[5]?' (quando aplicável)':'')+', com remoção de cracas, limo e incrustações.'+(o.plano?' Plano mensal com 2 limpezas no mês, uma a cada 15 dias.':''),W);
+  const linhas=doc.splitTextToSize(cb?o.itens.map(x=>x.d).join(', ')+'. '+quandoCob(o)+'.':'Limpeza subaquática por mergulho de '+lista+(o.escopo[4]||o.escopo[5]?' (quando aplicável)':'')+', com remoção de cracas, limo e incrustações.'+(o.plano?' Plano mensal com 2 limpezas no mês, uma a cada 15 dias.':''),W);
   doc.text(linhas,L,y);y+=linhas.length*5+6;
   // valores
   titulo('Valores');
   const rows=[];
-  if(c.pes)rows.push(o.plano&&!c.desc?['Plano mensal · casco de '+nPes(c.pes)+' pés','2×',R(c.fechado)]:['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),o.plano?'2×':'1×',R(c.base*c.q)]);
+  if(cb)o.itens.forEach(x=>rows.push([x.d,'1×',R(x.v)]));
+  else{if(c.pes)rows.push(o.plano&&!c.desc?['Plano mensal · casco de '+nPes(c.pes)+' pés','2×',R(c.fechado)]:['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),o.plano?'2×':'1×',R(c.base*c.q)]);
   c.extras.forEach(e=>rows.push([e.d,'1×',R(e.v)]));
-  if(c.desc)rows.push([(o.plano?'Desconto do plano mensal':'Desconto')+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','- '+R(c.desc)]);
+  if(c.desc)rows.push([(o.plano?'Desconto do plano mensal':'Desconto')+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','- '+R(c.desc)])}
   doc.setFillColor(...SOFT);doc.rect(L,y-4.5,W,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
   doc.text('DESCRIÇÃO',L+2,y);doc.text('QTD.',Rt-42,y,{align:'right'});doc.text('VALOR',Rt-2,y,{align:'right'});y+=8;
   doc.setTextColor(...INK);doc.setFontSize(10.5);
   rows.forEach(r=>{doc.setFont('helvetica','normal');const t=doc.splitTextToSize(r[0],W-56);doc.text(t,L+2,y);doc.text(r[1],Rt-42,y,{align:'right'});doc.text(r[2],Rt-2,y,{align:'right'});
     y+=t.length*5+2;doc.setDrawColor(...LINE);doc.setLineWidth(.25);doc.line(L,y-3.5,Rt,y-3.5);y+=2});
   doc.setFillColor(...SEA);doc.roundedRect(L,y-2,W,14,2,2,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(12);
-  doc.text(o.plano?'TOTAL MENSAL':'TOTAL',L+5,y+7);doc.setFontSize(17);doc.text(R(c.total),Rt-5,y+7.4,{align:'right'});doc.setTextColor(...INK);y+=24;
+  doc.text(!cb&&o.plano?'TOTAL MENSAL':'TOTAL',L+5,y+7);doc.setFontSize(17);doc.text(R(c.total),Rt-5,y+7.4,{align:'right'});doc.setTextColor(...INK);y+=24;
   // condições
-  titulo('Condições');
+  titulo(cb?'Pagamento':'Condições');
   const val=Math.max(1,Math.round(num(o.val))||15);
-  const cond=[['Data do orçamento',dmy(hojeS)],['Validade',val+' dias (até '+dmy(addDays(hojeS,val))+')'],['Pagamento',o.pag||'PIX / transferência'],cfg.pix&&['Chave PIX',cfg.pix]].filter(Boolean);
+  const cond=cb?[['Vencimento',o.venc?dmy(o.venc):'À vista'],o.pix&&['Chave PIX',o.pix],['Nota fiscal',o.nf?'Sim, em nome de '+(k.cli||k.nome):'Não solicitada']].filter(Boolean):[['Data do orçamento',dmy(hojeS)],['Validade',val+' dias (até '+dmy(addDays(hojeS,val))+')'],['Pagamento',o.pag||'PIX / transferência'],cfg.pix&&['Chave PIX',cfg.pix]].filter(Boolean);
   cond.forEach(f=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...MUTE);doc.text(f[0],L,y);doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize(String(f[1]),W-48)[0],L+46,y);y+=6.5});
   if(String(o.obs||'').trim()){y+=2;doc.setFont('helvetica','normal');doc.setFontSize(10);const ob=doc.splitTextToSize('Observações: '+String(o.obs||'').trim(),W);doc.text(ob,L,y);y+=ob.length*5}
+  if(cb&&o.banco){y+=2;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...MUTE);doc.text('Conta bancária',L,y);doc.setTextColor(...INK);doc.setFont('helvetica','bold');const bl=doc.splitTextToSize(o.banco,W-48);doc.text(bl,L+46,y);y+=bl.length*5}
   // rodapé
   doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(L,282,Rt,282);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
-  doc.text([cfg.nome,cfg.tel&&'WhatsApp '+cfg.tel].filter(Boolean).join(' · ')||'Limpeza de casco por mergulho',L,287);doc.text('Orçamento Nº '+nro,Rt,287,{align:'right'});
-  return{data:doc.output('arraybuffer'),nome:'Orçamento '+nro+' - '+(k.nome||'barco').replace(/[\\/:*?"<>|]/g,'')+'.pdf'}}
+  doc.text([cfg.nome,cfg.tel&&'WhatsApp '+cfg.tel].filter(Boolean).join(' · ')||'Limpeza de casco por mergulho',L,287);doc.text((cb?'Cobrança Nº ':'Orçamento Nº ')+nro,Rt,287,{align:'right'});
+  return{data:doc.output('arraybuffer'),nome:(cb?'Cobrança ':'Orçamento ')+nro+' - '+(k.nome||'barco').replace(/[\\/:*?"<>|]/g,'')+'.pdf'}}
 let dlNs=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dlNs=n}).catch(()=>{})}catch(e){}
 function baixar(data,nome,tipo){
   if(dlNs){dlNs.save({filename:nome,data:new Blob([data],{type:tipo})}).then(()=>toast('Arquivo salvo')).catch(e=>{if(!e||e.code!=='declined')toast('Não consegui salvar o arquivo aqui')});return}
@@ -925,7 +979,77 @@ $('oPdf').onclick=()=>{const c=contas();if(!c.pes){toast('Informe o tamanho em p
   if(!window.jspdf){toast('Gerador de PDF ainda carregando, tente de novo');return}
   const r=pdfOrc(guardarOrc());if(!r){toast('Gerador de PDF ainda carregando, tente de novo');return}baixar(r.data,r.nome,'application/pdf')};
 
-// ---------- 5. Preços ----------
+// ---------- 5. Cobrança ----------
+let cob=null,curC=null;
+function cobNova(b){return{b:b||'',t:'a',val:null,dt:'',extras:[],nf:false,venc:hoje()}}
+const kBase=()=>{const b=boat(cob.b)||{};return cob.t==='m'?num(b.mensal)||mensalDe(b.pes):num(b.pes)*(num(cfg.preco)||15)};
+function cobrarBarco(id){cob=cobNova(id);escolheuBarco();irPara(4,true)}
+function escolheuBarco(){const b=boat(cob.b);cob.t=b&&num(b.mensal)?'m':'a';cob.val=null;cob.dt=ultima(cob.b)||hoje();cob.nf=!!(b&&b.nf);$('kDoc').value=b&&b.doc||'';renderCob(true)}
+// datas dos mergulhos: no plano mensal, os feitos no mesmo mês
+function quandoCob(o){const l=(o.dts&&o.dts.length?o.dts:[o.dt]).map(dmy);return(l.length>1?'Datas: ':'Data: ')+l.slice(0,-1).join(', ')+(l.length>1?' e ':'')+l[l.length-1]}
+function montarCob(){const b=boat(cob.b)||{},dt=cob.dt||hoje(),itens=[];
+  if(cob.t!=='x')itens.push({d:cob.t==='m'?'Plano mensal de limpeza de casco, 2 mergulhos':'Limpeza de casco',v:num(cob.val===null?kBase():cob.val)});
+  cob.extras.filter(x=>x.d||num(x.v)).forEach(x=>itens.push({d:x.d||'Serviço extra',v:num(x.v)}));
+  const dts=cob.t==='m'?doBarco(cob.b).filter(s=>s.st==='f'&&s.d.slice(0,7)===dt.slice(0,7)).map(s=>s.d).sort():[];
+  return{tipo:'cob',b:cob.b,d:hoje(),dt:dt,dts:dts,itens:itens,total:itens.reduce((a,x)=>a+x.v,0),venc:cob.venc,nf:cob.nf,pix:cfg.pix||'',banco:cfg.banco||'',c:{total:itens.reduce((a,x)=>a+x.v,0)},
+    k:{nome:b.nome||'',cli:b.cli||'',doc:(cob.nf&&$('kDoc').value.trim())||b.doc||'',tel:b.tel||'',marina:b.marina||'',vaga:b.vaga||'',pes:b.pes||''}}}
+function textoCob(o){return['Olá'+(o.k.cli?', '+o.k.cli:'')+'! Segue a cobrança do serviço feito por *'+(cfg.nome||'nós')+'*'+(o.nro?' (Nº '+o.nro+')':'')+'.','',
+  'Embarcação: *'+o.k.nome+'*'+(o.k.pes?' ('+nPes(o.k.pes)+' pés)':''),quandoCob(o),...o.itens.map(x=>'• '+x.d+': '+R(x.v)),'*Total: '+R(o.total)+'*',o.venc?'Vencimento: '+dmy(o.venc):null,
+  'Nota fiscal: '+(o.nf?'sim, em nome de '+(o.k.cli||o.k.nome)+(o.k.doc?', '+(digits(o.k.doc).length>11?'CNPJ ':'CPF ')+o.k.doc:''):'não solicitada'),'',
+  '*Dados para pagamento*',o.pix?'PIX: '+o.pix:null,o.banco||null,'','Depois de pagar, me envie o comprovante, por favor. Obrigado!'].filter(x=>x!==null).join('\n')}
+function renderCob(full){if(!cob)return;if(cob.b&&!boat(cob.b))cob.b='';
+  $('kBoat').innerHTML='<option value="">Escolha o barco</option>'+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+esc(b.id)+'">'+esc(b.nome)+(b.cli?' · '+esc(b.cli):'')+'</option>').join('');$('kBoat').value=cob.b;
+  if(full){kExtras();$('kData').value=cob.dt||hoje();$('kVenc').value=cob.venc}
+  calcCob();listaCob()}
+function calcCob(){const b=boat(cob.b),u=b&&ultima(b.id),ab=b&&cobs.filter(c=>c.b===b.id&&c.st!=='p');
+  if(cob.val===null){const v=kBase();$('kVal').value=v?campoR(v):''}
+  $('kTipo').querySelectorAll('[data-kt]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.kt===cob.t));$('kValB').hidden=cob.t==='x';
+  $('kInfo').textContent=!b?(barcos.length?'':'Cadastre um barco primeiro, na aba Barcos.'):[u?'Última limpeza: '+dmy(u):'Nenhuma limpeza concluída no app',!digits(b.tel)&&'sem telefone: você escolhe o contato no WhatsApp',ab.length&&'já tem cobrança em aberto (Nº '+ab.map(c=>c.nro).join(', ')+')'].filter(Boolean).join(' · ')+'.';
+  $('kNf').setAttribute('aria-checked',cob.nf);$('kNfT').textContent=cob.nf?'Vai escrito na cobrança. A nota em si você emite fora do app.':'Sem nota fiscal';$('kDocB').hidden=!cob.nf;
+  const o=montarCob();$('kTotal').textContent=R(o.total);$('kMsg').innerHTML=!b?'Escolha o barco para ver a mensagem.':esc(textoCob(o)).replace(/\*([^*\n]+)\*/g,'<b>$1</b>')+(cfg.pix||cfg.banco?'':'\n\n(Faltam os seus dados de pagamento)')}
+function kExtras(){$('kChips').innerHTML=XTRAS.map(t=>'<button type="button" class="chip" data-x="'+esc(t)+'" aria-pressed="'+cob.extras.some(x=>x.d===t)+'">'+esc(t)+'</button>').join('');
+  $('kExtras').innerHTML=cob.extras.map((x,i)=>'<div class="xrow"><input data-xi="'+i+'" data-k="d" value="'+esc(x.d)+'" placeholder="Serviço extra" aria-label="Serviço extra"><input data-xi="'+i+'" data-k="v" value="'+esc(x.v)+'" inputmode="decimal" placeholder="R$" aria-label="Valor"><button type="button" class="x" data-xdel="'+i+'" aria-label="Remover">×</button></div>').join('')}
+$('kBoat').onchange=()=>{const antes=cob.b;cob.b=$('kBoat').value;if(antes)cob.extras=[];escolheuBarco()};
+$('kTipo').onclick=e=>{const t=e.target.closest('[data-kt]');if(!t)return;cob.t=t.dataset.kt;cob.val=null;calcCob()};
+$('kVal').oninput=()=>{cob.val=$('kVal').value;calcCob()};$('kData').onchange=()=>{cob.dt=$('kData').value;calcCob()};$('kVenc').onchange=()=>{cob.venc=$('kVenc').value;calcCob()};$('kDoc').addEventListener('input',()=>setTimeout(calcCob));
+$('kNf').onclick=()=>{cob.nf=!cob.nf;calcCob()};
+$('kChips').onclick=e=>{const b=e.target.closest('[data-x]');if(!b)return;const t=b.dataset.x,k=cob.extras.findIndex(x=>x.d===t);if(k>=0)cob.extras.splice(k,1);else cob.extras.push({d:t,v:''});kExtras();calcCob();
+  if(k<0){const l=[...$('kExtras').querySelectorAll('[data-k=v]')].pop();if(l)l.focus()}};
+$('kAddX').onclick=()=>{cob.extras.push({d:'',v:''});kExtras();[...$('kExtras').querySelectorAll('[data-k=d]')].pop().focus()};
+$('kExtras').oninput=e=>{const i=e.target.dataset.xi;if(i==null)return;cob.extras[+i][e.target.dataset.k]=e.target.value;calcCob()};
+$('kExtras').onclick=e=>{const b=e.target.closest('[data-xdel]');if(!b)return;cob.extras.splice(+b.dataset.xdel,1);kExtras();calcCob()};
+$('kClear').onclick=()=>{cob=cobNova();$('kDoc').value='';renderCob(true);$('pg4').scrollTop=0};
+$('kPag').onclick=()=>{$('gear').onclick();setTimeout(()=>$('cPix').scrollIntoView({block:'center'}),50)};
+// confere, guarda na lista e devolve a cobrança pronta para enviar
+function guardarCob(){const b=boat(cob.b);if(!b){toast('Escolha o barco');$('kBoat').focus();return null}
+  const o=montarCob();if(cob.t!=='x'&&!o.itens[0].v){toast('Falta o valor do serviço');$('kVal').focus();return null}
+  if(!o.total||o.itens.some(x=>!x.v)){toast(o.itens.length?'Falta o valor do serviço extra':'Escolha o serviço extra');return null}
+  if(!cfg.pix&&!cfg.banco){toast('Cadastre a chave PIX ou a conta bancária');$('kPag').onclick();return null}
+  const nd=digits(o.k.doc).length;if(o.nf&&nd!==11&&nd!==14){toast('Falta o CPF ou CNPJ completo para a nota');$('kDoc').focus();return null}
+  if(!!b.nf!==o.nf||(o.nf&&b.doc!==o.k.doc)){b.nf=o.nf;if(o.nf)b.doc=o.k.doc;saveB()} // lembra a escolha para a próxima
+  const so=x=>canon({b:x.b,d:x.d,dt:x.dt,itens:x.itens,venc:x.venc,nf:x.nf,pix:x.pix,banco:x.banco,k:x.k}),igual=cobs.find(x=>x.st!=='p'&&so(x)===so(o));if(igual)return igual;
+  cfg.seqC=Math.max(+cfg.seqC||0,0,...cobs.map(x=>+x.nro||0))+1;saveC();
+  Object.assign(o,{id:uid(),nro:String(cfg.seqC).padStart(4,'0'),em:Date.now(),st:'a'});if(eu)o.por=eu.uid;cobs.push(o);saveK();renderAll();return o}
+function zapCob(o){const a=document.createElement('a');a.href=(waLink(o.k.tel)||'https://wa.me/')+'?text='+encodeURIComponent(textoCob(o));a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+function pdfDaCob(o){const f=pdfOrc(o);if(!f){toast('Gerador de PDF ainda carregando, tente de novo');return}baixar(f.data,f.nome,'application/pdf')}
+$('kZap').onclick=()=>{const o=guardarCob();if(o)zapCob(o)};$('kPdf').onclick=()=>{if(!window.jspdf){toast('Gerador de PDF ainda carregando, tente de novo');return}const o=guardarCob();if(o)pdfDaCob(o)};
+const atrasada=c=>c.st!=='p'&&c.venc&&c.venc<hoje();
+let kTodas=false;
+function listaCob(){const ab=cobs.filter(c=>c.st!=='p').sort((a,b)=>(a.venc||a.d).localeCompare(b.venc||b.d)),pg=cobs.filter(c=>c.st==='p').sort((a,b)=>(b.pagoEm||'').localeCompare(a.pagoEm||'')),pv=kTodas?pg:pg.slice(0,10);
+  const li=c=>{const d=parse(c.d);return '<button class="li" data-cob="'+esc(c.id)+'"><span class="ld">'+pad(d.getDate())+'<small>'+MESES[d.getMonth()].slice(0,3)+'</small></span><span class="ln">'+esc(c.k.nome)+'<small>'+esc([c.st==='p'?'Recebido '+dm(c.pagoEm):c.venc?(atrasada(c)?'Venceu ':'Vence ')+dm(c.venc):'À vista',c.nf&&'com nota'].filter(Boolean).join(' · '))+'</small></span><span class="tag '+(c.st==='p'?'f':atrasada(c)?'l':'n')+'">'+R(c.total)+'</span></button>'};
+  $('kN').textContent=cobs.length;
+  $('kList').innerHTML=!cobs.length?'<div class="free">As cobranças que você enviar ficam guardadas aqui.</div>':
+    '<div class="hint" style="margin:0 4px 8px"><b>A receber: '+R(ab.reduce((a,c)=>a+c.total,0))+'</b></div>'+(ab.length?'<div class="list">'+ab.map(li).join('')+'</div>':'')+(pg.length?'<div class="sec" style="color:var(--ok)">Recebidas</div><div class="list">'+pv.map(li).join('')+'</div>':'')+(pg.length>pv.length?'<button class="btn ghost" id="kTodas">Mostrar todas</button>':'');
+  if($('kTodas'))$('kTodas').onclick=()=>{kTodas=true;listaCob()}}
+const aCob=()=>cobs.find(x=>x.id===curC);
+function abrirCob(id){curC=id;const c=aCob();if(!c)return;$('qTit').textContent=c.k.nome;$('qSub').textContent='Nº '+c.nro;
+  $('qLin').innerHTML=c.itens.map(x=>[x.d,R(x.v)]).concat([['Total',R(c.total)],['Situação',c.st==='p'?'Recebido em '+dmy(c.pagoEm):atrasada(c)?'Vencida':'A receber'],['Enviada em',dmy(c.d)],['Vencimento',c.venc?dmy(c.venc):'À vista'],['Nota fiscal',c.nf?'Sim'+(c.k.doc?' · '+c.k.doc:''):'Não'],['Cliente',c.k.cli]]).filter(x=>x[1]).map(x=>'<li><span style="color:var(--mute)">'+esc(x[0])+'</span><span style="text-align:right;overflow-wrap:anywhere">'+esc(x[1])+'</span></li>').join('');
+  $('qPago').textContent=c.st==='p'?'Voltar para a receber':'Marcar como recebido';$('qZap').hidden=c.st==='p';if(!$('dCob').open)abrir('dCob')}
+$('qPago').onclick=()=>{const c=aCob();if(!c)return;const a=copia(c);if(c.st==='p'){c.st='a';delete c.pagoEm}else{c.st='p';c.pagoEm=hoje()}saveK();$('dCob').close();renderCob();toast(c.st==='p'?'Recebido: '+R(c.total):'Voltou para a receber',()=>{repor(cobs,a);saveK();renderCob()})};
+$('qZap').onclick=()=>{const c=aCob();if(c)zapCob(c)};$('qPdf').onclick=()=>{const c=aCob();if(c)pdfDaCob(c)};
+$('qDel').onclick=()=>{const c=aCob();if(!c)return;pergunta('Excluir a cobrança Nº '+c.nro+' de '+c.k.nome+'?','Excluir').then(sim=>{if(!sim)return;const a=copia(c);cobs=cobs.filter(x=>x.id!==c.id);saveK();$('dCob').close();renderAll();toast('Cobrança excluída',()=>{repor(cobs,a);saveK();renderAll()})})};
+
+// ---------- 6. Preços ----------
 function dicaCat(c){const f=faixa(c),p=num(cfg.preco)||15;if(!f[0])return 'Informe o tamanho em pés.';
   return '2 avulsos: '+R(f[0]*p*2)+(f[1]>f[0]?' a '+R(f[1]*p*2):'')}
 function renderPrecos(){$('pAv').textContent=R(num(cfg.preco)||15)+' por pé';
@@ -939,7 +1063,7 @@ $('pAdd').onclick=()=>{cfg.tabela.push({de:'',ate:'',v:''});saveC();renderPrecos
 // ---------- ajustes ----------
 let logoTmp='';
 $('gear').onclick=()=>{if(souEquipe()){abrirConta();return}
-  $('cNome').value=cfg.nome;$('cSlogan').value=cfg.slogan||'';$('cDoc').value=cfg.doc;$('cTel').value=cfg.tel;$('cPix').value=cfg.pix;$('cPreco').value=nPreco();$('cInt').value=intervalo();$('cVal').value=cfg.validade;$('cPag').value=cfg.pag;
+  $('cNome').value=cfg.nome;$('cSlogan').value=cfg.slogan||'';$('cDoc').value=cfg.doc;$('cTel').value=cfg.tel;$('cPix').value=cfg.pix;$('cBanco').value=cfg.banco||'';$('cPreco').value=nPreco();$('cInt').value=intervalo();$('cVal').value=cfg.validade;$('cPag').value=cfg.pag;
   logoTmp=logoAtual();showLogo();const bk=lsGet('bk');$('bkInfo').textContent=bk?'Último backup: '+dmy(bk):'Nenhum backup ainda.';
   $('bkTxt').textContent=(eu?'Os dados ficam na nuvem e neste celular.':'Os dados ficam só neste celular.')+' Salve um backup no app Arquivos ou mande para o seu WhatsApp de vez em quando.';abrir('dCfg')};
 function showLogo(){$('cLogoImg').hidden=!logoTmp;$('cLogoDel').hidden=!logoTmp;if(logoTmp)$('cLogoImg').src=logoTmp}
@@ -949,30 +1073,30 @@ $('cLogo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return
   im.onerror=()=>toast('Não consegui abrir essa imagem');im.src=u};
 $('cLogoDel').onclick=()=>{logoTmp='';showLogo()};
 $('fCfg').onsubmit=e=>{e.preventDefault();const velho=nPreco();
-  Object.assign(cfg,{nome:$('cNome').value.trim(),slogan:$('cSlogan').value.trim(),semLogo:!logoTmp,doc:$('cDoc').value.trim(),tel:$('cTel').value.trim(),pix:$('cPix').value.trim(),preco:num($('cPreco').value)||15,intervalo:Math.max(1,Math.round(num($('cInt').value))||15),validade:Math.max(1,Math.round(num($('cVal').value))||15),pag:$('cPag').value.trim(),logo:logoTmp===logoPadrao?'':logoTmp});
+  Object.assign(cfg,{nome:$('cNome').value.trim(),slogan:$('cSlogan').value.trim(),semLogo:!logoTmp,doc:$('cDoc').value.trim(),tel:$('cTel').value.trim(),pix:$('cPix').value.trim(),banco:$('cBanco').value.trim(),preco:num($('cPreco').value)||15,intervalo:Math.max(1,Math.round(num($('cInt').value))||15),validade:Math.max(1,Math.round(num($('cVal').value))||15),pag:$('cPag').value.trim(),logo:logoTmp===logoPadrao?'':logoTmp});
   saveC();if($('oPreco').value===velho){orc.preco=nPreco();$('oPreco').value=orc.preco}if(!orc.pag)$('oPag').value=orc.pag=cfg.pag;
   $('dCfg').close();renderAll();toast('Ajustes salvos')};
-$('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:barcos,serv:serv,orcs:orcs}),'Backup Casco '+hoje()+'.json','application/json');lsSet('bk',hoje());$('bkInfo').textContent='Último backup: '+dmy(hoje())};
+$('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:barcos,serv:serv,orcs:orcs,cobs:cobs}),'Backup Casco '+hoje()+'.json','application/json');lsSet('bk',hoje());$('bkInfo').textContent='Último backup: '+dmy(hoje())};
 const lerTexto=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
 $('bkLoad').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lerTexto(f).then(t=>{const a=JSON.parse(t);if(!a||a.app!=='casco'||!Array.isArray(a.barcos))throw 0;
   return pergunta('Trocar os dados '+(eu?'dos dois celulares':'deste celular')+' pelos do backup ('+a.barcos.length+' barcos)?','Restaurar').then(sim=>{if(!sim)return;
-  cfg=Object.assign({},CFG,a.cfg);cfg.tabela=Array.isArray(cfg.tabela)?cfg.tabela.filter(x=>x&&typeof x==='object'):TAB0();barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];if(Array.isArray(a.orcs))orcs=a.orcs;saveC();saveB();saveS();saveO();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')})}).catch(()=>toast('Arquivo de backup inválido'))};
+  cfg=Object.assign({},CFG,a.cfg);cfg.tabela=Array.isArray(cfg.tabela)?cfg.tabela.filter(x=>x&&typeof x==='object'):TAB0();barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];if(Array.isArray(a.orcs))orcs=a.orcs;if(Array.isArray(a.cobs))cobs=a.cobs;saveC();saveB();saveS();saveO();saveK();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')})}).catch(()=>toast('Arquivo de backup inválido'))};
 
 // ---------- abas e folhas ----------
 function abrir(id){const d=$(id);try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
 const pages=$('pages'),tabs=[...document.querySelectorAll('.tab')],calmo=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let atual=0;
-function irPara(i,suave){i=Math.max(0,Math.min(tabs.length-1,i));pages.scrollTo({left:i*pages.clientWidth,behavior:suave&&!calmo?'smooth':'auto'})}
+let atual=0;const visiveis=()=>tabs.filter(t=>!t.hidden);
+function irPara(i,suave){i=Math.max(0,Math.min(tabs.length-1,i));pages.scrollTo({left:$('pg'+i).offsetLeft,behavior:suave&&!calmo?'smooth':'auto'})}
 function marcarAba(i){atual=i;tabs.forEach((t,k)=>{t.setAttribute('aria-selected',k===i);t.tabIndex=k===i?0:-1})}
 tabs.forEach((t,i)=>t.onclick=()=>irPara(i,true));
-$('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const i=Math.max(0,Math.min(tabs.length-1,atual+d));irPara(i,true);tabs[i].focus()};
-pages.addEventListener('scroll',()=>{const i=Math.round(pages.scrollLeft/pages.clientWidth);if(i!==atual)marcarAba(i)},{passive:true});
-addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
+$('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(!d)return;e.preventDefault();const v=visiveis(),t=v[Math.max(0,Math.min(v.length-1,v.indexOf(tabs[atual])+d))];irPara(tabs.indexOf(t),true);t.focus()};
+pages.addEventListener('scroll',()=>{const i=tabs.indexOf(visiveis()[Math.round(pages.scrollLeft/pages.clientWidth)]);if(i>=0&&i!==atual)marcarAba(i)},{passive:true});
+addEventListener('resize',()=>{pages.scrollLeft=$('pg'+atual).offsetLeft});
 
 let dia0=hoje();
-function renderAll(){renderAgenda();renderCal();renderBoats();if(!$('pCats').contains(document.activeElement))renderPrecos();if(orc)renderOrc(false);renderOrcs()}
+function renderAll(){renderAgenda();renderCal();renderBoats();if(!$('pCats').contains(document.activeElement))renderPrecos();if(orc)renderOrc(false);renderOrcs();renderCob()}
 function boot(){
-  cfg=Object.assign({},CFG,lsGet('cfg'));if(!Array.isArray(cfg.tabela))cfg.tabela=TAB0();if(!cfg.nome)cfg.nome=CFG.nome;barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];orcs=lsGet('orcs')||[];
+  cfg=Object.assign({},CFG,lsGet('cfg'));if(!Array.isArray(cfg.tabela))cfg.tabela=TAB0();if(!cfg.nome)cfg.nome=CFG.nome;barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];orcs=lsGet('orcs')||[];cobs=lsGet('cobs')||[];cob=cobNova();
   orc=orcNovo();renderOrc(true);renderAll();
   fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>{logoPadrao=f.result};f.readAsDataURL(b)}).catch(()=>{});
   // virou o dia com o app aberto: atualiza a agenda
@@ -982,13 +1106,14 @@ function boot(){
 // ---------- nuvem: os dois celulares com os mesmos dados ----------
 // A tela lê sempre o que está no aparelho. "sombra" é a última versão combinada com a nuvem:
 // ao salvar, só a diferença entre as duas é enviada, item por item. Sem internet, o envio espera na fila do Firebase.
-const LISTAS={barcos:{ler:()=>barcos,por:v=>{barcos=v}},serv:{ler:()=>serv,por:v=>{serv=v}},orcs:{ler:()=>orcs,por:v=>{orcs=v}}};
+const LISTAS={barcos:{ler:()=>barcos,por:v=>{barcos=v}},serv:{ler:()=>serv,por:v=>{serv=v}},orcs:{ler:()=>orcs,por:v=>{orcs=v}},cobs:{ler:()=>cobs,por:v=>{cobs=v}}};
+const minhas=()=>Object.keys(LISTAS).filter(c=>c!=='cobs'||!souEquipe()); // cobrança é só do proprietário
 const NCFG=window.CASCO_NUVEM||null;
 let F=null,fdb=null,fauth=null,ligado=false,sombra={},escutas=[],rede={},erroNuvem='',tCfg=null,tRender=null;
 const guardaSombra=c=>lsSet('sombra.'+c,sombra[c]);
 function falhou(e,auto){if(e&&e.code==='permission-denied'){if(!auto)toast('Sem permissão para essa mudança. Ela não foi salva.')}else if(e&&e.code!=='not-found'){console.error(e);toast('Não consegui salvar na nuvem')}}
 function campos(antes,agora){const m={};Object.keys(agora).forEach(k=>{if(canon(agora[k])!==canon(antes[k]))m[k]=agora[k]});Object.keys(antes).forEach(k=>{if(!(k in agora))m[k]=F.deleteField()});return m}
-function enviar(c){if(!eu||!ligado)return;const L=LISTAS[c].ler(),som=sombra[c]||(sombra[c]={}),vivos={};
+function enviar(c){if(!eu||!ligado||!minhas().includes(c))return;const L=LISTAS[c].ler(),som=sombra[c]||(sombra[c]={}),vivos={};
   L.forEach(x=>{if(!x.por)x.por=eu.uid;const o=copia(x);vivos[o.id]=1;const ref=F.doc(fdb,c,o.id);
     if(!som[o.id]){som[o.id]=o;F.setDoc(ref,o).catch(e=>falhou(e,o.auto))}
     else{const m=campos(som[o.id],o);if(Object.keys(m).length){som[o.id]=o;F.updateDoc(ref,m).catch(falhou)}}});
@@ -1027,9 +1152,9 @@ function usarCfg(d){const velho=nPreco();cfg=Object.assign({},CFG,copia(d));if(!
 const alvoDe=c=>c==='orcs'&&souEquipe()?F.query(F.collection(fdb,'orcs'),F.where('por','==',eu.uid)):F.collection(fdb,c);
 
 function comecar(){ // já entrou antes neste aparelho: envia o que ficou pendente e passa a escutar
-  ['barcos','serv','orcs','cfg'].forEach(c=>{sombra[c]=lsGet('sombra.'+c)||(c==='cfg'?null:{})});
-  ligado=true;erroNuvem='';Object.keys(LISTAS).forEach(enviar);if(!souEquipe())enviarCfgJa();
-  ['membros','barcos','serv','orcs'].forEach(c=>escutar(c,alvoDe(c)));escutarCfg();papelNaTela();renderAll()}
+  ['barcos','serv','orcs','cobs','cfg'].forEach(c=>{sombra[c]=lsGet('sombra.'+c)||(c==='cfg'?null:{})});
+  ligado=true;erroNuvem='';minhas().forEach(enviar);if(!souEquipe())enviarCfgJa();
+  ['membros'].concat(minhas()).forEach(c=>escutar(c,alvoDe(c)));escutarCfg();papelNaTela();renderAll()}
 
 // primeira vez neste aparelho: descobre o papel, junta o que já existia aqui e baixa o da nuvem
 async function primeiraVez(user,nome){
@@ -1039,14 +1164,15 @@ async function primeiraVez(user,nome){
   if(!papel){await F.signOut(fauth);throw{code:'sem-acesso'}}
   const quem={uid:user.uid,papel:papel,nome:nome||'Sem nome'},antes=eu;eu=quem;
   try{
-    const nuvem={};for(const c of Object.keys(LISTAS)){nuvem[c]={};(await F.getDocsFromServer(alvoDe(c))).docs.forEach(d=>{nuvem[c][d.id]=Object.assign({},d.data(),{id:d.id})})}
+    const nuvem={};for(const c of minhas()){nuvem[c]={};(await F.getDocsFromServer(alvoDe(c))).docs.forEach(d=>{nuvem[c][d.id]=Object.assign({},d.data(),{id:d.id})})}
     const cf=await F.getDocFromServer(F.doc(fdb,'empresa','cfg'));
-    const novos={};let n=0;Object.keys(LISTAS).forEach(c=>{novos[c]=LISTAS[c].ler().filter(x=>!nuvem[c][x.id]);n+=novos[c].length});
+    const novos={};let n=0;minhas().forEach(c=>{novos[c]=LISTAS[c].ler().filter(x=>!nuvem[c][x.id]);n+=novos[c].length});
     let juntar=false;
-    if(n){lsSet('antes',{cfg:cfg,barcos:barcos,serv:serv,orcs:orcs}); // cópia de segurança do que havia neste celular
+    if(n){lsSet('antes',{cfg:cfg,barcos:barcos,serv:serv,orcs:orcs,cobs:cobs}); // cópia de segurança do que havia neste celular
       if($('dLogin').open)$('dLogin').close();
-      juntar=await pergunta('Este celular já tem '+novos.barcos.length+' barcos, '+novos.serv.length+' limpezas e '+novos.orcs.length+' orçamentos. Enviar para a nuvem?','Enviar')}
-    Object.keys(LISTAS).forEach(c=>{sombra[c]=nuvem[c];lsSet('sombra.'+c,nuvem[c]);LISTAS[c].por(Object.values(copia(nuvem[c])).concat(juntar?novos[c]:[]));lsSet(c,LISTAS[c].ler())});
+      juntar=await pergunta('Este celular já tem '+novos.barcos.length+' barcos, '+novos.serv.length+' limpezas e '+novos.orcs.length+' orçamentos'+(novos.cobs&&novos.cobs.length?', '+novos.cobs.length+' cobranças':'')+'. Enviar para a nuvem?','Enviar')}
+    if(papel==='equipe'){cobs=[];lsSet('cobs',cobs)}
+    minhas().forEach(c=>{sombra[c]=nuvem[c];lsSet('sombra.'+c,nuvem[c]);LISTAS[c].por(Object.values(copia(nuvem[c])).concat(juntar?novos[c]:[]));lsSet(c,LISTAS[c].ler())});
     if(cf.exists()){sombra.cfg=cf.data();lsSet('sombra.cfg',sombra.cfg);usarCfg(sombra.cfg)}
     else{sombra.cfg=null;lsSet('sombra.cfg',null);if(papel==='equipe'){cfg=Object.assign({},CFG,{tabela:TAB0()});lsSet('cfg',cfg)}}
     lsSet('eu',eu)}
@@ -1085,7 +1211,7 @@ $('lEsq').onclick=()=>{const m=$('lMail').value.trim();if(!m||!fauth){$('lErro')
 function abrirConta(){if(!eu){abrirLogin();return}
   $('ctPapel').textContent=souEquipe()?'Equipe':'Proprietário';
   $('ctLin').innerHTML=Object.values(membros).map(m=>'<li><span>'+esc(m.nome)+(m.id===eu.uid?' (você)':'')+'</span><span style="color:var(--mute)">'+(m.papel==='dono'?'Proprietário':'Equipe')+'</span></li>').join('');
-  $('ctTxt').textContent=situacao()+(souEquipe()?'. Logo, nome da empresa e preços são definidos pelo proprietário.':'. A equipe marca mergulhos, cadastra clientes e gera orçamentos. Só você exclui e muda os dados da empresa.');
+  $('ctTxt').textContent=situacao()+(souEquipe()?'. Logo, nome da empresa e preços são definidos pelo proprietário.':'. A equipe marca mergulhos, cadastra clientes e gera orçamentos. Só você cobra, exclui e muda os dados da empresa.');
   $('ctSair').textContent=erroNuvem&&!ligado?'Entrar de novo':'Sair deste celular';abrir('dConta')}
 $('cConta').onclick=()=>{$('dCfg').close();abrirConta()};
 $('ctSair').onclick=async()=>{if(!ligado){$('dConta').close();abrirLogin();return}
