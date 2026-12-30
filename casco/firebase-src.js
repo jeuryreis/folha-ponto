@@ -1,0 +1,5 @@
+// Firebase (login e banco de dados) usado pelo app Limpeza de Casco. Gerar: npx esbuild firebase-src.js --bundle --minify --format=iife --target=es2020 --outfile=firebase.js
+import {initializeApp} from 'firebase/app';
+import {initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from 'firebase/auth';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,deleteField,getDocsFromServer,getDocFromServer,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator} from 'firebase/firestore';
+window.FB={initializeApp,initializeAuth,indexedDBLocalPersistence,browserLocalPersistence,onAuthStateChanged,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator,initializeFirestore,persistentLocalCache,persistentMultipleTabManager,collection,doc,query,where,onSnapshot,setDoc,updateDoc,deleteDoc,deleteField,getDocsFromServer,getDocFromServer,waitForPendingWrites,terminate,clearIndexedDbPersistence,connectFirestoreEmulator};

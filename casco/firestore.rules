@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Troque os dois textos pelos "UID do usuário" que aparecem em Authentication > Usuários.
+    function dono()   { return request.auth != null && request.auth.uid == 'COLE_AQUI_O_UID_DO_PROPRIETARIO'; }
+    function equipe() { return request.auth != null && request.auth.uid == 'COLE_AQUI_O_UID_DA_EQUIPE'; }
+
+    function alguem() { return dono() || equipe(); }
+    function criadoPorMim() { return request.resource.data.por == request.auth.uid; }
+    function mesmoAutor() { return request.resource.data.get('por', '') == resource.data.get('por', ''); }
+
+    // Nome e papel de cada um. O papel só é aceito se bater com o UID acima.
+    match /membros/{id} {
+      allow read: if alguem();
+      allow create, update: if alguem() && id == request.auth.uid
+        && request.resource.data.papel == (dono() ? 'dono' : 'equipe')
+        && request.resource.data.nome is string && request.resource.data.nome.size() <= 60;
+    }
+
+    // Logo, nome da empresa, PIX e preços: a equipe usa, só o proprietário muda.
+    match /empresa/{id} {
+      allow read: if alguem();
+      allow write: if dono();
+    }
+
+    // Clientes e embarcações: a equipe cadastra e corrige, só o proprietário exclui.
+    match /barcos/{id} {
+      allow read: if alguem();
+      allow create: if dono() || (equipe() && criadoPorMim());
+      allow update: if dono() || (equipe() && mesmoAutor());
+      allow delete: if dono();
+    }
+
+    // Mergulhos: a equipe marca e diz se foi limpo ou não. Só desmarca o que ela mesma marcou e ainda não foi feito.
+    match /serv/{id} {
+      allow read: if alguem();
+      allow create: if dono() || (equipe() && criadoPorMim());
+      allow update: if dono() || (equipe() && mesmoAutor());
+      allow delete: if dono() || (equipe() && resource.data.por == request.auth.uid && resource.data.st == 'p');
+    }
+
+    // Orçamentos gerados: ficam guardados para o proprietário. A equipe só vê os que ela gerou e não altera nem apaga.
+    match /orcs/{id} {
+      allow read: if dono() || (equipe() && resource.data.por == request.auth.uid);
+      allow create: if dono() || (equipe() && criadoPorMim());
+      allow update, delete: if dono();
+    }
+  }
+}

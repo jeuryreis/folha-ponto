@@ -85,6 +85,12 @@ h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
 .okline svg{width:20px;height:20px}
 .okline button{margin-left:auto;background:none;border:0;color:var(--link);font:600 15px Barlow,sans-serif;text-decoration:underline;min-height:40px}
 
+.job.nao{border-left-color:var(--mute)}
+.naob{display:block;width:100%;margin-top:8px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--ink);font:600 16px Barlow,sans-serif}
+.naob:active{background:var(--soft)}
+.sync{font-size:15px;opacity:.85;margin-top:6px}
+.aviso{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--red);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;margin:4px 0 12px}
+.aviso .btn{margin-top:10px;min-height:50px}
 .free{background:var(--card);border:1px dashed var(--line);border-radius:var(--r);padding:22px 18px;text-align:center;color:var(--mute);font-size:17px}
 .free b{display:block;color:var(--ink);font:700 22px Barlow,sans-serif;margin-bottom:4px}
 
@@ -100,6 +106,7 @@ h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
 .tag.f{background:var(--ok);color:#fff}
 .tag.p{background:var(--blue);color:#fff}
 .tag.l{background:none;color:var(--red);border:1.5px solid var(--red)}
+.tag.x{background:none;color:var(--mute);border:1.5px solid var(--mute)}
 .tag.n{background:var(--line);color:var(--ink)}
 
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border-radius:16px;border:0;background:var(--sea2);color:#fff;font:600 18px Barlow,sans-serif;margin-top:16px;text-decoration:none}
@@ -129,6 +136,7 @@ h2{font:700 24px/1.1 Barlow,sans-serif;margin:0}
 .cd.p{background:var(--blue);color:#fff}
 .cd.f.p{background:linear-gradient(135deg,var(--ok) 50%,var(--blue) 50%)}
 .cd.l{background:var(--todaybg);color:var(--red);box-shadow:inset 0 0 0 2px var(--red)}
+.cd.n{background:var(--line)}
 .cd.sel{outline:3px solid var(--ink);outline-offset:1px}
 .cd i{font:700 11px/1 Barlow,sans-serif;font-style:normal;opacity:.9}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin:10px 6px 0;font-size:15px;color:var(--mute)}
@@ -247,6 +255,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   </div>
   <div class="head" id="head">&nbsp;</div>
   <div class="sub" id="sub">&nbsp;</div>
+  <div class="sync" id="sync" role="status" hidden></div>
 </div></header>
   <div class="pw" id="agenda"></div>
 </section>
@@ -263,7 +272,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
       <div class="cw"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
       <div class="cg" id="cg"></div>
     </div>
-    <div class="legend"><span><i style="background:var(--ok)"></i>Limpo</span><span><i style="background:var(--blue)"></i>Previsto</span><span><i style="box-shadow:inset 0 0 0 2px var(--red)"></i>Atrasado</span></div>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Limpo</span><span><i style="background:var(--blue)"></i>Previsto</span><span><i style="box-shadow:inset 0 0 0 2px var(--red)"></i>Atrasado</span><span><i style="background:var(--line)"></i>Não limpo</span></div>
     <div class="dayt" id="dayt"></div>
     <div id="daylist"></div>
     <div class="sec">Histórico por embarcação</div>
@@ -331,6 +340,8 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <button class="btn red" id="oPdf" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Gerar PDF para o cliente<span id="oTotBtn"></span></span></button>
     <button class="btn ok" id="oAprov"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Aprovado? Enviar para Agenda</button>
     <div class="hint" style="text-align:center;margin-top:10px">No celular, o PDF abre o menu de compartilhar: escolha o WhatsApp do cliente.</div>
+    <div class="sec">Orçamentos gerados <span class="n" id="oN">0</span></div>
+    <div id="oList"></div>
   </div>
 </section>
 
@@ -340,11 +351,11 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <h2 class="ptitle"><span>Preços</span></h2>
     <div class="card"><h3>Mergulho avulso</h3><div style="font:700 30px/1.1 'Barlow Condensed',sans-serif" id="pAv"></div><div class="hint">Valor fixo para um mergulho só.</div></div>
     <div class="card" style="margin-top:12px"><h3>Mensal, 2 mergulhos no mês</h3>
-      <div class="hint" style="margin:0 0 8px">Coloque o valor fechado do mês para cada tamanho. O orçamento usa esse valor quando o plano mensal está ligado.</div>
+      <div class="hint" style="margin:0 0 8px" data-dono>Coloque o valor fechado do mês para cada tamanho. O orçamento usa esse valor quando o plano mensal está ligado.</div>
       <div id="pCats"></div>
-      <button type="button" class="addx" id="pAdd">+ Outro tamanho</button>
+      <button type="button" class="addx" id="pAdd" data-dono>+ Outro tamanho</button>
     </div>
-    <div class="hint" style="text-align:center;margin-top:10px">Salva sozinho enquanto você digita.</div>
+    <div class="hint" style="text-align:center;margin-top:10px" data-dono>Salva sozinho enquanto você digita.</div>
   </div>
 </section>
 </div>
@@ -384,7 +395,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <button type="button" class="btn ghost" id="bAgendar">Agendar limpeza</button>
     <button type="button" class="btn ghost" id="bHoje">Registrar limpeza feita hoje</button>
     <button type="button" class="btn ghost" id="bOrc">Fazer orçamento deste barco</button>
-    <button type="button" class="btn danger" id="bDel">Excluir embarcação</button>
+    <button type="button" class="btn danger" id="bDel" data-dono>Excluir embarcação</button>
   </div>
   <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
 </form></dialog>
@@ -401,6 +412,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
   <label for="sObs">Observação</label><input id="sObs" placeholder="Ex.: levar ânodos">
   <div class="more" id="sMore">
     <button type="button" class="btn red" id="sDone">Concluir limpeza</button>
+    <button type="button" class="btn ghost" id="sNao">Não foi limpo</button>
     <button type="button" class="btn ghost" id="sIcs">Lembrar no calendário do celular</button>
     <button type="button" class="btn danger" id="sDel">Excluir</button>
   </div>
@@ -423,6 +435,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
 <dialog id="dCfg"><form class="dlg" id="fCfg" method="dialog">
   <div class="grab" aria-hidden="true"></div>
   <div class="dhead"><h2>Ajustes</h2><small>dados que saem no PDF</small></div>
+  <button type="button" class="btn ghost" id="cConta" data-nuvem>Conta e acesso da equipe</button>
   <label>Logo da empresa</label>
   <div class="logo"><img id="cLogoImg" alt="Logo" hidden><label class="btn ghost" style="color:var(--ink)">Escolher imagem<input type="file" id="cLogo" accept="image/*" hidden></label><button type="button" class="btn ghost" id="cLogoDel" style="flex:none;width:auto;padding:0 14px" hidden>Tirar</button></div>
   <label for="cNome">Nome / Razão social</label><input id="cNome">
@@ -441,11 +454,55 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
     <div><label for="cPag">Forma de pagamento</label><input id="cPag"></div>
   </div>
   <div class="sec" style="margin-top:26px">Backup</div>
-  <p class="hint" style="margin:0">Os dados ficam só neste celular. Salve um backup no app Arquivos ou mande para o seu WhatsApp de vez em quando.</p>
+  <p class="hint" style="margin:0" id="bkTxt">Os dados ficam só neste celular. Salve um backup no app Arquivos ou mande para o seu WhatsApp de vez em quando.</p>
   <div class="row2"><button class="btn ghost" type="button" id="bkSave">Salvar backup</button><label class="btn ghost" style="color:var(--ink);margin-top:16px">Restaurar<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div>
   <div class="hint" id="bkInfo"></div>
   <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
 </form></dialog>
+
+<!-- não foi limpo -->
+<dialog id="dNao"><form class="dlg" id="fNao" method="dialog">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2>Não foi limpo</h2><small id="nSub"></small></div>
+  <label for="nMot">Motivo</label><input id="nMot" list="motivos" maxlength="120" placeholder="Ex.: água suja, barco saiu">
+  <datalist id="motivos"><option value="Barco não estava na vaga"><option value="Mar ou tempo ruim"><option value="Água sem visibilidade"><option value="Cliente pediu para adiar"></datalist>
+  <label for="nData">Remarcar para</label><input id="nData" type="date">
+  <div class="hint">Deixe a data vazia se ainda não sabe quando vai ser.</div>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn">Salvar</button></div>
+</form></dialog>
+
+<!-- orçamento guardado -->
+<dialog id="dOrc"><div class="dlg">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2 id="gTit"></h2><small id="gSub"></small></div>
+  <ul class="hist" id="gLin" style="margin-top:8px"></ul>
+  <button type="button" class="btn red" id="gPdf">Abrir PDF</button>
+  <button type="button" class="btn danger" id="gDel" style="margin-top:12px" data-dono>Excluir orçamento</button>
+  <div class="acts" style="grid-template-columns:1fr"><button type="button" class="btn ghost" data-close>Fechar</button></div>
+</div></dialog>
+
+<!-- entrar -->
+<dialog id="dLogin"><form class="dlg" id="fLogin" method="dialog">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2>Entrar</h2></div>
+  <p class="hint">Com a conta, os dois celulares veem os mesmos barcos, mergulhos e orçamentos.</p>
+  <label for="lNome">Seu nome</label><input id="lNome" autocomplete="name" maxlength="60" required>
+  <label for="lMail">E-mail</label><input id="lMail" type="email" autocomplete="username" autocapitalize="none" required>
+  <label for="lSenha">Senha</label><input id="lSenha" type="password" autocomplete="current-password" required>
+  <div class="hint" id="lErro" role="alert" style="color:var(--red)"></div>
+  <button type="button" class="hoje" id="lEsq" style="min-height:44px;padding:2px 0">Esqueci a senha</button>
+  <div class="acts"><button type="button" class="btn ghost" data-close>Agora não</button><button type="submit" class="btn" id="lOk">Entrar</button></div>
+</form></dialog>
+
+<!-- conta -->
+<dialog id="dConta"><div class="dlg">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="dhead"><h2>Conta</h2><small id="ctPapel"></small></div>
+  <ul class="hist" id="ctLin" style="margin-top:8px"></ul>
+  <div class="hint" id="ctTxt"></div>
+  <button type="button" class="btn danger" id="ctSair">Sair deste celular</button>
+  <div class="acts" style="grid-template-columns:1fr"><button type="button" class="btn ghost" data-close>Fechar</button></div>
+</div></dialog>
 
 <!-- confirmação -->
 <dialog id="dAsk"><div class="dlg">
@@ -456,6 +513,7 @@ dialog::backdrop{background:rgba(4,20,26,.6)}
 
 <div class="toast" id="toast" role="status"><span id="toastTxt"></span><button type="button" id="toastUndo" hidden>Desfazer</button></div>
 
+<script src="config.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -491,9 +549,19 @@ const CFG={nome:'J R Yacht Services',slogan:'Professional Yacht Cleaning',semLog
 // valor fechado do mês (2 mergulhos) por tamanho; quem coloca o valor é o usuário
 const TAB0=()=>[[80,85],[70,79],[60,69],[50,59]].map(x=>({de:String(x[0]),ate:String(x[1]),v:''}));
 let logoPadrao='';
+let eu=lsGet('eu'),membros=lsGet('membros')||{}; // quem entrou neste celular (null = só no aparelho) e o nome de cada um
+const souEquipe=()=>!!eu&&eu.papel==='equipe',nomeDe=u=>membros[u]&&membros[u].nome||'',porQuem=(s,semHtml)=>{const n=s.quem&&nomeDe(s.quem);return n?' por '+(semHtml?n:esc(n)):''};
+const podeExcluir=s=>!souEquipe()||(s.st==='p'&&s.por===eu.uid);
 const logoAtual=()=>cfg.logo||(cfg.semLogo?'':logoPadrao);
-let cfg=Object.assign({},CFG,{tabela:TAB0()}),barcos=[],serv=[];
-const saveB=()=>lsSet('barcos',barcos),saveS=()=>lsSet('serv',serv),saveC=()=>lsSet('cfg',cfg);
+let cfg=Object.assign({},CFG,{tabela:TAB0()}),barcos=[],serv=[],orcs=[];
+const saveB=()=>{lsSet('barcos',barcos);enviar('barcos')},saveS=()=>{lsSet('serv',serv);enviar('serv')},saveO=()=>{lsSet('orcs',orcs);enviar('orcs')},saveC=()=>{lsSet('cfg',cfg);enviarCfg()};
+// volta um item ao que era, sem mexer nos outros (o outro celular pode ter mudado algo nesse meio tempo)
+const repor=(l,o)=>{const i=l.findIndex(x=>x.id===o.id);if(i<0)l.push(o);else l[i]=o};
+const copia=o=>JSON.parse(JSON.stringify(o));
+// compara igual mesmo com os campos em outra ordem
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join()+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join()+'}':JSON.stringify(v===undefined?null:v);
+// só o que a pessoa mudou no formulário, para não desfazer o que o outro celular mudou
+const mudou=(v,ini)=>{const o={};Object.keys(v).forEach(k=>{if(!ini||v[k]!==ini[k])o[k]=v[k]});return o};
 const boat=id=>barcos.find(b=>b.id===id);
 const bName=id=>{const b=boat(id);return b?b.nome:'(barco excluído)'};
 const intervalo=()=>Math.max(1,Math.round(num(cfg.intervalo))||15);
@@ -513,48 +581,60 @@ $('toastUndo').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remo
 
 // REGRA DOS 15 DIAS: concluir grava hoje em verde e cria a próxima em azul (+15 dias)
 function concluir(sid){
-  const antes=JSON.stringify(serv),s=serv.find(x=>x.id===sid);if(!s)return;
-  const t=hoje();s.st='f';s.d=t;s.feito=Date.now();
+  const s=serv.find(x=>x.id===sid);if(!s||s.st!=='p')return;const antes=copia(s);
+  const t=hoje();s.st='f';s.d=t;s.feito=Date.now();if(eu)s.quem=eu.uid;
   const prox=addDays(t,intervalo());
   const jaTem=serv.some(x=>x.b===s.b&&x.st==='p'&&x.d>t);
-  if(!jaTem)serv.push({id:uid(),b:s.b,d:prox,h:s.h||(boat(s.b)||{}).hora||'',st:'p',auto:1});
+  // o código da próxima sai do código desta: se os dois celulares concluírem, cria uma só
+  if(!jaTem)repor(serv,{id:'n'+s.id,b:s.b,d:prox,h:s.h||(boat(s.b)||{}).hora||'',st:'p',auto:1});
   saveS();renderAll();
-  toast('Limpo! Próxima: '+dm(jaTem?proxima(s.b):prox),()=>{serv=JSON.parse(antes);saveS();renderAll();toast('Desfeito')})}
+  toast('Limpo! Próxima: '+dm(jaTem?proxima(s.b):prox),()=>{repor(serv,antes);if(!jaTem)serv=serv.filter(x=>x.id!=='n'+sid);saveS();renderAll();toast('Desfeito')})}
+// não deu para limpar: guarda o dia e o motivo, e remarca se tiver data
+let curN=null;
+function abrirNao(id){const s=serv.find(x=>x.id===id);if(!s||s.st!=='p')return;curN=id;$('nSub').textContent=bName(s.b);$('nMot').value='';$('nData').value=addDays(hoje(),1);$('nData').min=hoje();abrir('dNao')}
+$('fNao').onsubmit=e=>{e.preventDefault();const s=serv.find(x=>x.id===curN),nd=$('nData').value;$('dNao').close();if(!s||s.st!=='p')return;const antes=copia(s),sid=s.id;
+  s.st='n';s.d=hoje();s.motivo=$('nMot').value.trim();if(eu)s.quem=eu.uid;
+  if(nd)repor(serv,{id:'r'+sid,b:s.b,d:nd,h:s.h||'',obs:s.obs||'',st:'p',auto:1});
+  saveS();renderAll();
+  toast(nd?'Remarcado para '+dm(nd):'Marcado como não limpo',()=>{repor(serv,antes);if(nd)serv=serv.filter(x=>x.id!=='r'+sid);saveS();renderAll();toast('Desfeito')})};
 function limpezaAvulsa(bid){const id=uid(),b=boat(bid);serv.push({id:id,b:bid,d:hoje(),h:b&&b.hora||'',st:'p'});concluir(id)}
 
 // ---------- 1. Agenda do dia ----------
 function jobCard(s,tipo){const b=boat(s.b)||{},wa=waLink(b.tel);
   const meta=[local(b)&&'<b>'+esc(local(b))+'</b>',b.cli&&esc(b.cli),b.pes&&nPes(b.pes)+' pés'].filter(Boolean).join(' · ');
-  return '<div class="job'+(tipo==='l'?' late':tipo==='f'?' done':'')+'"><div class="jt">'+(s.h?'<span class="jh">'+esc(s.h)+'</span>':'')+'<span class="jn">'+esc(b.nome||'(barco excluído)')+'</span></div>'+
-    '<div class="jm">'+(tipo==='l'?'<b style="color:var(--red)">Previsto para '+dm(s.d)+' ('+diffDays(s.d,hoje())+' dias de atraso)</b><br>':'')+meta+(s.obs?'<br>'+esc(s.obs):'')+'</div>'+
-    (tipo==='f'?'<div class="okline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Limpeza concluída · próxima '+(proxima(s.b)?dm(proxima(s.b)):'—')+'</div>':
+  return '<div class="job'+(tipo==='l'?' late':tipo==='f'?' done':tipo==='n'?' nao':'')+'"><div class="jt">'+(s.h?'<span class="jh">'+esc(s.h)+'</span>':'')+'<span class="jn">'+esc(b.nome||'(barco excluído)')+'</span></div>'+
+    '<div class="jm">'+(tipo==='l'?'<b style="color:var(--red)">Previsto para '+dm(s.d)+' ('+diffDays(s.d,hoje())+' dias de atraso)</b><br>':'')+meta+(s.obs?'<br>'+esc(s.obs):'')+(tipo==='n'?'<br><b>Não foi limpo'+porQuem(s)+(s.motivo?':</b> '+esc(s.motivo):'</b>')+'<br>Próxima: '+(proxima(s.b)?dm(proxima(s.b)):'sem data'):'')+'</div>'+
+    (tipo==='n'?'':tipo==='f'?'<div class="okline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Limpo'+porQuem(s)+' · próxima '+(proxima(s.b)?dm(proxima(s.b)):'—')+'</div>':
     '<div class="ja"><button class="done-btn" data-done="'+s.id+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Concluir limpeza</button>'+
     (wa?'<a class="sq wa" href="'+wa+'" target="_blank" rel="noopener" aria-label="WhatsApp de '+esc(b.nome)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1-1.2 2 1-.5 1.6c-3.5.3-7.6-3.8-7.3-7.3l1.6-.5 1 2z" fill="currentColor" stroke="none"/></svg></a>':'')+
-    '<button class="sq" data-edit="'+s.id+'" aria-label="Remarcar ou excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></svg></button></div>')+'</div>'}
+    '<button class="sq" data-edit="'+s.id+'" aria-label="Remarcar ou excluir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="19" cy="12" r="1.4" fill="currentColor"/></svg></button></div><button class="naob" data-nao="'+s.id+'">Não foi limpo</button>')+'</div>'}
 function liServ(s){const b=boat(s.b),d=parse(s.d),t=hoje(),late=s.st==='p'&&s.d<t;
-  return '<button class="li" data-edit="'+s.id+'"><span class="ld">'+pad(d.getDate())+'<small>'+SEM[d.getDay()]+'</small></span><span class="ln">'+esc(b?b.nome:'(barco excluído)')+'<small>'+esc([s.h,local(b)].filter(Boolean).join(' · ')||'—')+'</small></span>'+
-    (s.st==='f'?'<span class="tag f">Limpo</span>':late?'<span class="tag l">Atrasado</span>':'<span class="tag p">'+(s.d===t?'Hoje':'Previsto')+'</span>')+'</button>'}
+  return '<button class="li" data-edit="'+s.id+'"><span class="ld">'+pad(d.getDate())+'<small>'+SEM[d.getDay()]+'</small></span><span class="ln">'+esc(b?b.nome:'(barco excluído)')+'<small>'+esc([s.h,local(b),s.st==='n'&&s.motivo,s.quem&&nomeDe(s.quem)].filter(Boolean).join(' · ')||'—')+'</small></span>'+
+    (s.st==='f'?'<span class="tag f">Limpo</span>':s.st==='n'?'<span class="tag x">Não limpo</span>':late?'<span class="tag l">Atrasado</span>':'<span class="tag p">'+(s.d===t?'Hoje':'Previsto')+'</span>')+'</button>'}
 function hojeLista(){const t=hoje();return serv.filter(s=>s.st==='p'&&s.d===t).sort(porHora)}
 function renderAgenda(){const t=hoje(),dt=new Date();
   {const s=dt.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});$('date').textContent=s[0].toUpperCase()+s.slice(1)}
-  const hj=hojeLista(),late=serv.filter(s=>s.st==='p'&&s.d<t).sort(porHora),feitos=serv.filter(s=>s.st==='f'&&s.d===t).sort(porHora);
+  const hj=hojeLista(),late=serv.filter(s=>s.st==='p'&&s.d<t).sort(porHora),feitos=serv.filter(s=>s.st==='f'&&s.d===t).sort(porHora),naos=serv.filter(s=>s.st==='n'&&s.d===t).sort(porHora);
   const prox=serv.filter(s=>s.st==='p'&&s.d>t&&s.d<=addDays(t,7)).sort(porHora);
-  $('head').textContent=hj.length?hj.length+(hj.length>1?' barcos hoje':' barco hoje'):(feitos.length?'Tudo limpo hoje':'Dia livre');
+  $('head').textContent=hj.length?hj.length+(hj.length>1?' barcos hoje':' barco hoje'):(naos.length?'Nada pendente':feitos.length?'Tudo limpo hoje':'Dia livre');
   const nx=serv.filter(s=>s.st==='p'&&s.d>t).sort(porHora)[0];
   $('sub').innerHTML=hj.length?'Trabalho hoje'+(feitos.length?' · <b>'+feitos.length+' já '+(feitos.length>1?'feitos':'feito')+'</b>':''):
-    (feitos.length?'<b>'+feitos.length+(feitos.length>1?' limpezas feitas':' limpeza feita')+'</b> hoje.':'Sem mergulhos agendados.')+(nx?' Próximo: <b>'+esc(bName(nx.b))+'</b> '+(diffDays(t,nx.d)===1?'amanhã':'em '+diffDays(t,nx.d)+' dias'):'');
-  let h='';
+    (feitos.length?'<b>'+feitos.length+(feitos.length>1?' limpezas feitas':' limpeza feita')+'</b> hoje.':naos.length?'':'Sem mergulhos agendados.')+(naos.length?' <b>'+naos.length+(naos.length>1?' não foram limpos':' não foi limpo')+'</b>.':'')+(nx?' Próximo: <b>'+esc(bName(nx.b))+'</b> '+(diffDays(t,nx.d)===1?'amanhã':'em '+diffDays(t,nx.d)+' dias'):'');
+  let h=avisoConta();
   if(late.length)h+='<div class="sec late">Atrasados <span class="n">'+late.length+'</span></div>'+late.map(s=>jobCard(s,'l')).join('');
   h+='<div class="sec">Hoje <span class="n">'+hj.length+'</span></div>';
-  h+=hj.length?hj.map(s=>jobCard(s,'p')).join(''):feitos.length?'<div class="free"><b>Nenhum barco pendente.</b>Tudo o que estava marcado para hoje foi feito.</div>':'<div class="free"><b>Hoje está livre.</b>Sem mergulhos agendados.</div>';
+  h+=hj.length?hj.map(s=>jobCard(s,'p')).join(''):naos.length?'<div class="free"><b>Nenhum barco pendente.</b>Veja abaixo o que não foi limpo.</div>':feitos.length?'<div class="free"><b>Nenhum barco pendente.</b>Tudo o que estava marcado para hoje foi feito.</div>':'<div class="free"><b>Hoje está livre.</b>Sem mergulhos agendados.</div>';
   if(feitos.length)h+='<div class="sec" style="color:var(--ok)">Concluídos hoje</div>'+feitos.map(s=>jobCard(s,'f')).join('');
+  if(naos.length)h+='<div class="sec">Não limpos hoje</div>'+naos.map(s=>jobCard(s,'n')).join('');
   h+='<button class="btn" id="agAdd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Agendar limpeza</button>';
   if(prox.length)h+='<div class="sec">Próximos 7 dias</div><div class="list">'+prox.map(liServ).join('')+'</div>';
   if(!barcos.length)h+='<div class="hint" style="text-align:center;margin-top:16px">Comece cadastrando os barcos na aba <b>Barcos</b>.</div>';
   $('agenda').innerHTML=h;
-  $('agAdd').onclick=()=>abrirServ(null,{});
+  $('agAdd').onclick=()=>abrirServ(null,{});if($('avEntrar'))$('avEntrar').onclick=abrirLogin;renderSync();
   renderBadge()}
 document.addEventListener('click',e=>{const d=e.target.closest('[data-done]');if(d){concluir(d.dataset.done);return}
+  const nn=e.target.closest('[data-nao]');if(nn){abrirNao(nn.dataset.nao);return}
+  const og=e.target.closest('[data-orc]');if(og){abrirOrc(og.dataset.orc);return}
   const ed=e.target.closest('[data-edit]');if(ed){abrirServ(ed.dataset.edit);return}
   const c=e.target.closest('[data-close]');if(c){c.closest('dialog').close()}});
 
@@ -606,8 +686,8 @@ function renderCal(){const t=hoje(),m=porDia(),first=new Date(vy,vm,1).getDay(),
   $('mhoje').hidden=(vy===now0.getFullYear()&&vm===new Date().getMonth());
   let h='';for(let i=0;i<first;i++)h+='<span class="cd out"></span>';
   for(let d=1;d<=n;d++){const k=vy+'-'+pad(vm+1)+'-'+pad(d),l=m[k]||[],f=l.some(s=>s.st==='f'),p=l.some(s=>s.st==='p'&&s.d>=t),late=l.some(s=>s.st==='p'&&s.d<t);
-    const c=['cd',k===t&&'is-today',f&&'f',p&&'p',!f&&!p&&late&&'l',k===sel&&'sel'].filter(Boolean).join(' ');
-    const desc=l.length?': '+l.map(s=>bName(s.b)+(s.st==='f'?' limpo':' previsto')).join(', '):'';
+    const c=['cd',k===t&&'is-today',f&&'f',p&&'p',!f&&!p&&late&&'l',!f&&!p&&!late&&l.length&&'n',k===sel&&'sel'].filter(Boolean).join(' ');
+    const desc=l.length?': '+l.map(s=>bName(s.b)+(s.st==='f'?' limpo':s.st==='n'?' não limpo':' previsto')).join(', '):'';
     h+='<button class="'+c+'" data-day="'+k+'" aria-label="'+d+' de '+MESES[vm]+esc(desc)+'">'+d+(l.length>1?'<i>'+l.length+'</i>':'')+'</button>'}
   $('cg').innerHTML=h;renderDia();renderHist()}
 function renderDia(){const d=parse(sel),l=serv.filter(s=>s.d===sel).sort(porHora);
@@ -622,9 +702,10 @@ function renderHist(){const v=$('hSel').value;
   $('hSel').innerHTML='<option value="">Escolha um barco</option>'+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+b.id+'">'+esc(b.nome)+'</option>').join('');
   $('hSel').value=boat(v)?v:'';
   const b=boat($('hSel').value);$('hBox').hidden=!b;if(!b)return;
-  const feitos=doBarco(b.id).filter(s=>s.st==='f').sort((a,c)=>c.d.localeCompare(a.d)),px=proxima(b.id);
+  const feitos=doBarco(b.id).filter(s=>s.st==='f').sort((a,c)=>c.d.localeCompare(a.d)),naos=doBarco(b.id).filter(s=>s.st==='n').sort((a,c)=>c.d.localeCompare(a.d)),px=proxima(b.id);
   $('hBox').innerHTML='<h3>'+esc(b.nome)+'</h3><div class="bd"><div class="gf">Limpezas feitas<b>'+feitos.length+'</b></div><div class="'+(px&&px<hoje()?'gl':'gp')+'">Próxima<b>'+(px?dmy(px):'—')+'</b></div></div>'+
-    (feitos.length?'<ul class="hist" style="margin-top:10px">'+feitos.map((s,i)=>{const ant=feitos[i+1];return '<li><span>'+dmy(s.d)+(s.h?' · '+esc(s.h):'')+'</span><span style="color:var(--mute)">'+(ant?diffDays(ant.d,s.d)+' dias depois':'primeira')+'</span></li>'}).join('')+'</ul>':'<p class="hint">Nenhuma limpeza concluída ainda.</p>')}
+    (feitos.length?'<ul class="hist" style="margin-top:10px">'+feitos.map((s,i)=>{const ant=feitos[i+1];return '<li><span>'+dmy(s.d)+(s.h?' · '+esc(s.h):'')+porQuem(s)+'</span><span style="color:var(--mute)">'+(ant?diffDays(ant.d,s.d)+' dias depois':'primeira')+'</span></li>'}).join('')+'</ul>':'<p class="hint">Nenhuma limpeza concluída ainda.</p>')+
+    (naos.length?'<h3 style="margin-top:16px">Não foi limpo</h3><ul class="hist">'+naos.map(s=>'<li><span>'+dmy(s.d)+'</span><span style="color:var(--mute);text-align:right">'+esc([s.motivo||'sem motivo',s.quem&&nomeDe(s.quem)].filter(Boolean).join(' · '))+'</span></li>').join('')+'</ul>':'')}
 $('hSel').onchange=renderHist;
 
 // ---------- 3. Embarcações ----------
@@ -640,16 +721,16 @@ function renderBoats(){const q=$('bSearch').value.trim().toLowerCase(),t=hoje();
 $('bSearch').oninput=renderBoats;
 $('boats').onclick=e=>{const b=e.target.closest('[data-boat]');if(b)abrirBoat(b.dataset.boat)};
 $('newBoat').onclick=()=>abrirBoat(null);
-let curB=null;
+let curB=null,bIni=null;
 function abrirBoat(id){curB=id;const b=boat(id)||{};
   $('bTitle').textContent=id?b.nome:'Novo barco';$('bSub').textContent=id&&b.pes?nPes(b.pes)+' pés':'';
   $('bNome').value=b.nome||'';$('bCli').value=b.cli||'';$('bDoc').value=b.doc||'';$('bTel').value=b.tel||'';$('bMar').value=b.marina||'';$('bVaga').value=b.vaga||'';$('bPes').value=b.pes?nPes(b.pes):'';$('bHora').value=b.hora||'';$('bMensal').value=b.mensal?campoR(b.mensal):'';
   const u=id&&ultima(id),p=id&&proxima(id);
   $('bInfo').textContent=id?'Última limpeza: '+(u?dmy(u):'—')+' · Próxima: '+(p?dmy(p):'—')+(b.pes?' · Avulso: '+R(num(b.pes)*num(cfg.preco))+(!num(b.mensal)&&mensalDe(b.pes)?' · Mensal pela aba Preços: '+R(mensalDe(b.pes)):''):''):'';
-  $('bMore').hidden=!id;abrir('dBoat')}
+  $('bMore').hidden=!id;bIni=id?lerBoat():null;abrir('dBoat')}
 function lerBoat(){return{nome:$('bNome').value.trim(),cli:$('bCli').value.trim(),doc:$('bDoc').value.trim(),tel:$('bTel').value.trim(),marina:$('bMar').value.trim(),vaga:$('bVaga').value.trim(),pes:num($('bPes').value)||'',hora:$('bHora').value,mensal:num($('bMensal').value)||''}}
 function salvarBoat(){const v=lerBoat();if(!v.nome){toast('Falta o nome da embarcação');$('bNome').focus();return null}
-  let b=boat(curB);if(b)Object.assign(b,v);else{b=Object.assign({id:uid()},v);barcos.push(b);curB=b.id}
+  let b=boat(curB);if(b)Object.assign(b,mudou(v,bIni));else{b=Object.assign({id:uid()},v);barcos.push(b);curB=b.id}
   saveB();renderAll();return b}
 $('fBoat').onsubmit=e=>{e.preventDefault();const novo=!curB,b=salvarBoat();if(!b)return;$('dBoat').close();toast(novo?b.nome+' cadastrado':'Salvo')};
 $('bAgendar').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();abrirServ(null,{b:b.id})};
@@ -657,31 +738,34 @@ $('bHoje').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();lim
 $('bOrc').onclick=()=>{const b=salvarBoat();if(!b)return;$('dBoat').close();orcDe(b.id);irPara(3,true)};
 $('bDel').onclick=()=>{const b=boat(curB);if(!b)return;const n=doBarco(b.id).length;
   pergunta('Excluir '+b.nome+(n?' e as '+n+' limpezas dele na agenda e no histórico':'')+'?','Excluir').then(sim=>{if(!sim)return;
-  const bb=JSON.stringify(barcos),ss=JSON.stringify(serv);
+  const bb=copia(b),ss=copia(doBarco(b.id));
   barcos=barcos.filter(x=>x.id!==b.id);serv=serv.filter(x=>x.b!==b.id);saveB();saveS();$('dBoat').close();renderAll();
-  toast(b.nome+' excluído',()=>{barcos=JSON.parse(bb);serv=JSON.parse(ss);saveB();saveS();renderAll()})})};
+  toast(b.nome+' excluído',()=>{repor(barcos,bb);ss.forEach(x=>repor(serv,x));saveB();saveS();renderAll()})})};
 
 // serviço (agendar, remarcar, concluir, excluir)
-let curS=null;
+let curS=null,sIni=null;
+const lerServ=()=>({b:$('sBoat').value,d:$('sData').value,h:$('sHora').value,obs:$('sObs').value.trim()});
 function abrirServ(id,pre){const s=serv.find(x=>x.id===id);curS=s?s.id:null;pre=pre||{};
   if(!barcos.length&&!s){toast('Cadastre um barco primeiro');irPara(2,true);setTimeout(()=>abrirBoat(null),350);return}
   $('sBoat').innerHTML=(s||pre.b?'':'<option value="">Escolha o barco</option>')+barcos.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(b=>'<option value="'+b.id+'">'+esc(b.nome)+(b.marina?' · '+esc(b.marina):'')+'</option>').join('');
   const bid=s?s.b:pre.b||'';$('sBoat').value=bid;
   $('sData').value=s?s.d:pre.d||hoje();$('sHora').value=s?s.h||'':(boat(bid)||{}).hora||'08:00';$('sObs').value=s?s.obs||'':'';
-  $('sTitle').textContent=s?(s.st==='f'?'Limpeza feita':'Limpeza prevista'):'Agendar limpeza';
-  $('sSub').textContent=s?bName(s.b):'';
-  $('sMore').hidden=!s;$('sDone').hidden=!s||s.st!=='p';$('sIcs').hidden=!s||s.st!=='p';
-  $('sDel').textContent=s&&s.st==='f'?'Excluir do histórico':'Excluir';
+  $('sTitle').textContent=s?(s.st==='f'?'Limpeza feita':s.st==='n'?'Não foi limpo':'Limpeza prevista'):'Agendar limpeza';
+  $('sSub').textContent=s?bName(s.b)+(s.st==='p'?s.por&&nomeDe(s.por)?' · marcado por '+nomeDe(s.por):'':porQuem(s,1)):'';
+  $('sMore').hidden=!s;$('sDone').hidden=!s||s.st!=='p';$('sIcs').hidden=$('sNao').hidden=!s||s.st!=='p';
+  $('sDel').hidden=!!s&&!podeExcluir(s);sIni=s?lerServ():null;
+  $('sDel').textContent=s&&s.st!=='p'?'Excluir do histórico':'Excluir';
   abrir('dServ')}
 $('sBoat').onchange=()=>{const b=boat($('sBoat').value);if(b&&b.hora&&!curS)$('sHora').value=b.hora};
 $('fServ').onsubmit=e=>{e.preventDefault();const b=$('sBoat').value,d=$('sData').value;if(!b){toast('Escolha o barco');return}if(!d){toast('Escolha a data');return}
-  let s=serv.find(x=>x.id===curS);const v={b:b,d:d,h:$('sHora').value,obs:$('sObs').value.trim()};
-  if(s)Object.assign(s,v);else serv.push(s=Object.assign({id:uid(),st:'p'},v));
+  let s=serv.find(x=>x.id===curS);const v=lerServ();
+  if(s)Object.assign(s,mudou(v,sIni));else serv.push(s=Object.assign({id:uid(),st:'p'},v));
   saveS();$('dServ').close();renderAll();toast((curS?'Salvo: ':'Agendado: ')+bName(b)+' em '+dm(d))};
 $('sDone').onclick=()=>{const id=curS;$('dServ').close();concluir(id)};
+$('sNao').onclick=()=>{const id=curS;$('dServ').close();abrirNao(id)};
 $('sIcs').onclick=()=>{const s=serv.find(x=>x.id===curS);if(s)baixar(ics([s]),'Limpeza '+bName(s.b)+' '+dm(s.d).replace('/','-')+'.ics','text/calendar')};
-$('sDel').onclick=()=>{const s=serv.find(x=>x.id===curS);if(!s)return;const antes=JSON.stringify(serv);serv=serv.filter(x=>x.id!==s.id);saveS();$('dServ').close();renderAll();
-  toast('Excluído',()=>{serv=JSON.parse(antes);saveS();renderAll()})};
+$('sDel').onclick=()=>{const s=serv.find(x=>x.id===curS);if(!s||!podeExcluir(s))return;const antes=copia(s);serv=serv.filter(x=>x.id!==s.id);saveS();$('dServ').close();renderAll();
+  toast('Excluído',()=>{repor(serv,antes);saveS();renderAll()})};
 
 // ---------- 4. Orçamento & PDF ----------
 const ESCOPO=['Casco','Hélice','Leme','Eixo','Bow thruster','Estabilizadores'],ESC0=[1,1,1,1,0,0];
@@ -748,10 +832,32 @@ $('oAprov').onclick=()=>{const c=cliente();if(!c.nome){toast('Falta o nome da em
   else{b=Object.assign({id:uid(),hora:'',mensal:comb||''},c);barcos.push(b);saveB();orc.b=b.id;renderOrc(false);fillOrcBoat();toast(b.nome+' cadastrado nos barcos')}
   renderAll();abrirServ(null,{b:b.id,d:addDays(hoje(),1)})};
 
-function pdfOrc(){
+// ---- orçamentos guardados ----
+// cada um numera a sua série (o da equipe leva E), assim os números não se repetem nem sem internet
+function novoNumero(){const e=souEquipe(),meus=orcs.filter(o=>!eu||o.por===eu.uid||!o.por).map(o=>+digits(o.nro)||0);
+  const n=Math.max(+(e?lsGet('seqE'):cfg.seq)||0,0,...meus)+1;if(e)lsSet('seqE',n);else{cfg.seq=n;saveC()}
+  return(e?'E':'')+String(n).padStart(4,'0')}
+function guardarOrc(){const k=cliente(),c=contas();
+  const o=copia({d:hoje(),k:{nome:k.nome,cli:k.cli||'',doc:k.doc||'',tel:k.tel||'',marina:k.marina||'',vaga:k.vaga||'',pes:k.pes||''},c:c,escopo:orc.escopo,plano:orc.plano,val:orc.val,pag:orc.pag,obs:orc.obs});
+  // gerar o mesmo PDF de novo não cria outro orçamento
+  const igual=orcs.find(x=>(!eu||x.por===eu.uid)&&canon({d:x.d,k:x.k,c:x.c,escopo:x.escopo,plano:x.plano,val:x.val,pag:x.pag,obs:x.obs})===canon(o));if(igual)return igual;
+  Object.assign(o,{id:uid(),nro:novoNumero(),em:Date.now()});if(eu)o.por=eu.uid;
+  orcs.push(o);saveO();renderOrcs();return o}
+let verTodos=false;
+function renderOrcs(){const l=orcs.slice().sort((a,b)=>(b.em||0)-(a.em||0)),v=verTodos?l:l.slice(0,20);$('oN').textContent=l.length;
+  $('oList').innerHTML=l.length?'<div class="list">'+v.map(o=>{const d=parse(o.d);return '<button class="li" data-orc="'+esc(o.id)+'"><span class="ld">'+pad(d.getDate())+'<small>'+MESES[d.getMonth()].slice(0,3)+'</small></span><span class="ln">'+esc(o.k.nome)+'<small>'+esc(['Nº '+o.nro,o.por&&nomeDe(o.por),o.k.cli].filter(Boolean).join(' · '))+'</small></span><span class="tag n">'+R(o.c.total)+'</span></button>'}).join('')+'</div>'+
+    (l.length>v.length?'<button class="btn ghost" id="oTodos">Mostrar todos</button>':''):'<div class="free">Os orçamentos em PDF que você gerar ficam guardados aqui.</div>';
+  if($('oTodos'))$('oTodos').onclick=()=>{verTodos=true;renderOrcs()}}
+let curO=null;
+function abrirOrc(id){const o=orcs.find(x=>x.id===id);if(!o)return;curO=id;$('gTit').textContent=o.k.nome;$('gSub').textContent='Nº '+o.nro;
+  $('gLin').innerHTML=[['Valor',R(o.c.total)+(o.plano?' /mês':'')],['Data',dmy(o.d)],['Feito por',o.por&&nomeDe(o.por)],['Cliente',o.k.cli],['Telefone',o.k.tel],['Marina',[o.k.marina,o.k.vaga&&'vaga '+o.k.vaga].filter(Boolean).join(' · ')],['Tamanho',o.k.pes&&nPes(o.k.pes)+' pés'],['Preço por pé',R(o.c.preco)],['Observações',o.obs]].filter(x=>x[1]).map(x=>'<li><span style="color:var(--mute)">'+x[0]+'</span><span style="text-align:right;overflow-wrap:anywhere">'+esc(x[1])+'</span></li>').join('');
+  abrir('dOrc')}
+$('gPdf').onclick=()=>{const o=orcs.find(x=>x.id===curO);if(!o)return;const f=pdfOrc(o);if(!f){toast('Gerador de PDF ainda carregando, tente de novo');return}baixar(f.data,f.nome,'application/pdf')};
+$('gDel').onclick=()=>{const o=orcs.find(x=>x.id===curO);if(!o)return;pergunta('Excluir o orçamento Nº '+o.nro+' de '+o.k.nome+'?','Excluir').then(sim=>{if(!sim)return;const a=copia(o);orcs=orcs.filter(x=>x.id!==o.id);saveO();$('dOrc').close();renderOrcs();toast('Orçamento excluído',()=>{repor(orcs,a);saveO();renderOrcs()})})};
+
+function pdfOrc(o){
   const J=window.jspdf&&window.jspdf.jsPDF;if(!J)return null;
-  const c=contas(),k=cliente(),doc=new J({unit:'mm',format:'a4'}),L=18,Rt=192,W=Rt-L,hojeS=hoje();
-  cfg.seq=(+cfg.seq||0)+1;saveC();const nro=String(cfg.seq).padStart(4,'0');
+  const c=o.c,k=o.k,doc=new J({unit:'mm',format:'a4'}),L=18,Rt=192,W=Rt-L,hojeS=o.d,nro=o.nro;
   const SEA=[7,48,92],INK=[11,37,48],MUTE=[91,112,122],LINE=[221,230,234],SOFT=[244,247,248];
   // cabeçalho: logo e dados da empresa em fundo branco, nas cores da marca
   const NAVY=[7,48,92],PRATA=[178,184,190];
@@ -779,30 +885,30 @@ function pdfOrc(){
   y+=Math.ceil(campos.length/2)*11+5;
   // escopo
   titulo('Escopo do serviço');
-  const esc0=ESCOPO.filter((t,i)=>orc.escopo[i]).map(t=>t.toLowerCase());
+  const esc0=ESCOPO.filter((t,i)=>o.escopo[i]).map(t=>t.toLowerCase());
   const lista=esc0.length?esc0.slice(0,-1).join(', ')+(esc0.length>1?' e ':'')+esc0[esc0.length-1]:'casco';
   doc.setFont('helvetica','normal');doc.setFontSize(10.5);
-  const linhas=doc.splitTextToSize('Limpeza subaquática por mergulho de '+lista+(orc.escopo[4]||orc.escopo[5]?' (quando aplicável)':'')+', com remoção de cracas, limo e incrustações.'+(orc.plano?' Plano mensal com 2 limpezas no mês, uma a cada 15 dias.':''),W);
+  const linhas=doc.splitTextToSize('Limpeza subaquática por mergulho de '+lista+(o.escopo[4]||o.escopo[5]?' (quando aplicável)':'')+', com remoção de cracas, limo e incrustações.'+(o.plano?' Plano mensal com 2 limpezas no mês, uma a cada 15 dias.':''),W);
   doc.text(linhas,L,y);y+=linhas.length*5+6;
   // valores
   titulo('Valores');
   const rows=[];
-  if(c.pes)rows.push(orc.plano&&!c.desc?['Plano mensal · casco de '+nPes(c.pes)+' pés','2×',R(c.fechado)]:['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),orc.plano?'2×':'1×',R(c.base*c.q)]);
+  if(c.pes)rows.push(o.plano&&!c.desc?['Plano mensal · casco de '+nPes(c.pes)+' pés','2×',R(c.fechado)]:['Limpeza de casco · '+nPes(c.pes)+' pés × '+R(c.preco),o.plano?'2×':'1×',R(c.base*c.q)]);
   c.extras.forEach(e=>rows.push([e.d,'1×',R(e.v)]));
-  if(c.desc)rows.push([(orc.plano?'Desconto do plano mensal':'Desconto')+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','- '+R(c.desc)]);
+  if(c.desc)rows.push([(o.plano?'Desconto do plano mensal':'Desconto')+(c.dpct?' de '+String(c.dpct).replace('.',',')+'%':''),'','- '+R(c.desc)]);
   doc.setFillColor(...SOFT);doc.rect(L,y-4.5,W,7,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
   doc.text('DESCRIÇÃO',L+2,y);doc.text('QTD.',Rt-42,y,{align:'right'});doc.text('VALOR',Rt-2,y,{align:'right'});y+=8;
   doc.setTextColor(...INK);doc.setFontSize(10.5);
   rows.forEach(r=>{doc.setFont('helvetica','normal');const t=doc.splitTextToSize(r[0],W-56);doc.text(t,L+2,y);doc.text(r[1],Rt-42,y,{align:'right'});doc.text(r[2],Rt-2,y,{align:'right'});
     y+=t.length*5+2;doc.setDrawColor(...LINE);doc.setLineWidth(.25);doc.line(L,y-3.5,Rt,y-3.5);y+=2});
   doc.setFillColor(...SEA);doc.roundedRect(L,y-2,W,14,2,2,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(12);
-  doc.text(orc.plano?'TOTAL MENSAL':'TOTAL',L+5,y+7);doc.setFontSize(17);doc.text(R(c.total),Rt-5,y+7.4,{align:'right'});doc.setTextColor(...INK);y+=24;
+  doc.text(o.plano?'TOTAL MENSAL':'TOTAL',L+5,y+7);doc.setFontSize(17);doc.text(R(c.total),Rt-5,y+7.4,{align:'right'});doc.setTextColor(...INK);y+=24;
   // condições
   titulo('Condições');
-  const val=Math.max(1,Math.round(num(orc.val))||15);
-  const cond=[['Data do orçamento',dmy(hojeS)],['Validade',val+' dias (até '+dmy(addDays(hojeS,val))+')'],['Pagamento',orc.pag||'PIX / transferência'],cfg.pix&&['Chave PIX',cfg.pix]].filter(Boolean);
+  const val=Math.max(1,Math.round(num(o.val))||15);
+  const cond=[['Data do orçamento',dmy(hojeS)],['Validade',val+' dias (até '+dmy(addDays(hojeS,val))+')'],['Pagamento',o.pag||'PIX / transferência'],cfg.pix&&['Chave PIX',cfg.pix]].filter(Boolean);
   cond.forEach(f=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...MUTE);doc.text(f[0],L,y);doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.text(doc.splitTextToSize(String(f[1]),W-48)[0],L+46,y);y+=6.5});
-  if(orc.obs.trim()){y+=2;doc.setFont('helvetica','normal');doc.setFontSize(10);const o=doc.splitTextToSize('Observações: '+orc.obs.trim(),W);doc.text(o,L,y);y+=o.length*5}
+  if(String(o.obs||'').trim()){y+=2;doc.setFont('helvetica','normal');doc.setFontSize(10);const ob=doc.splitTextToSize('Observações: '+String(o.obs||'').trim(),W);doc.text(ob,L,y);y+=ob.length*5}
   // rodapé
   doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(L,282,Rt,282);doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MUTE);
   doc.text([cfg.nome,cfg.tel&&'WhatsApp '+cfg.tel].filter(Boolean).join(' · ')||'Limpeza de casco por mergulho',L,287);doc.text('Orçamento Nº '+nro,Rt,287,{align:'right'});
@@ -816,14 +922,15 @@ function baixar(data,nome,tipo){
 $('oPdf').onclick=()=>{const c=contas();if(!c.pes){toast('Informe o tamanho em pés');$('oPes').focus();return}
   if(c.falta){toast('Falta o valor mensal');$('oMensal').focus();return}
   if(!cliente().nome){toast('Falta o nome da embarcação');$('oNome').focus();return}
-  const r=pdfOrc();if(!r){toast('Gerador de PDF ainda carregando, tente de novo');return}baixar(r.data,r.nome,'application/pdf')};
+  if(!window.jspdf){toast('Gerador de PDF ainda carregando, tente de novo');return}
+  const r=pdfOrc(guardarOrc());if(!r){toast('Gerador de PDF ainda carregando, tente de novo');return}baixar(r.data,r.nome,'application/pdf')};
 
 // ---------- 5. Preços ----------
 function dicaCat(c){const f=faixa(c),p=num(cfg.preco)||15;if(!f[0])return 'Informe o tamanho em pés.';
   return '2 avulsos: '+R(f[0]*p*2)+(f[1]>f[0]?' a '+R(f[1]*p*2):'')}
 function renderPrecos(){$('pAv').textContent=R(num(cfg.preco)||15)+' por pé';
-  $('pCats').innerHTML=cfg.tabela.map((c,i)=>'<div class="pcat"><div class="prow">'+[['de','De (pés)'],['ate','Até'],['v','Valor do mês (R$)']].map(k=>'<div><label for="p'+k[0]+i+'">'+k[1]+'</label><input id="p'+k[0]+i+'" data-pi="'+i+'" data-k="'+k[0]+'" inputmode="decimal" value="'+esc(c[k[0]])+'"'+(k[0]==='v'?' placeholder="Seu valor"':'')+'></div>').join('')+
-    '<button type="button" class="x" data-pdel="'+i+'" aria-label="Remover tamanho">×</button></div><div class="hint" id="ph'+i+'">'+dicaCat(c)+'</div></div>').join('')}
+  $('pCats').innerHTML=cfg.tabela.map((c,i)=>'<div class="pcat"><div class="prow">'+[['de','De (pés)'],['ate','Até'],['v','Valor do mês (R$)']].map(k=>'<div><label for="p'+k[0]+i+'">'+k[1]+'</label><input id="p'+k[0]+i+'" data-pi="'+i+'" data-k="'+k[0]+'" inputmode="decimal" value="'+esc(c[k[0]])+'"'+(k[0]==='v'?' placeholder="Seu valor"':'')+(souEquipe()?' disabled':'')+'></div>').join('')+
+    (souEquipe()?'':'<button type="button" class="x" data-pdel="'+i+'" aria-label="Remover tamanho">×</button>')+'</div><div class="hint" id="ph'+i+'">'+dicaCat(c)+'</div></div>').join('')}
 $('pCats').oninput=e=>{const i=e.target.dataset.pi;if(i==null)return;const c=cfg.tabela[+i];c[e.target.dataset.k]=e.target.value;$('ph'+i).textContent=dicaCat(c);saveC();calcOrc()};
 $('pCats').onclick=e=>{const b=e.target.closest('[data-pdel]');if(!b)return;const antes=JSON.stringify(cfg.tabela);cfg.tabela.splice(+b.dataset.pdel,1);saveC();renderPrecos();calcOrc();
   toast('Tamanho removido',()=>{cfg.tabela=JSON.parse(antes);saveC();renderPrecos();calcOrc()})};
@@ -831,8 +938,10 @@ $('pAdd').onclick=()=>{cfg.tabela.push({de:'',ate:'',v:''});saveC();renderPrecos
 
 // ---------- ajustes ----------
 let logoTmp='';
-$('gear').onclick=()=>{$('cNome').value=cfg.nome;$('cSlogan').value=cfg.slogan||'';$('cDoc').value=cfg.doc;$('cTel').value=cfg.tel;$('cPix').value=cfg.pix;$('cPreco').value=nPreco();$('cInt').value=intervalo();$('cVal').value=cfg.validade;$('cPag').value=cfg.pag;
-  logoTmp=logoAtual();showLogo();const bk=lsGet('bk');$('bkInfo').textContent=bk?'Último backup: '+dmy(bk):'Nenhum backup ainda.';abrir('dCfg')};
+$('gear').onclick=()=>{if(souEquipe()){abrirConta();return}
+  $('cNome').value=cfg.nome;$('cSlogan').value=cfg.slogan||'';$('cDoc').value=cfg.doc;$('cTel').value=cfg.tel;$('cPix').value=cfg.pix;$('cPreco').value=nPreco();$('cInt').value=intervalo();$('cVal').value=cfg.validade;$('cPag').value=cfg.pag;
+  logoTmp=logoAtual();showLogo();const bk=lsGet('bk');$('bkInfo').textContent=bk?'Último backup: '+dmy(bk):'Nenhum backup ainda.';
+  $('bkTxt').textContent=(eu?'Os dados ficam na nuvem e neste celular.':'Os dados ficam só neste celular.')+' Salve um backup no app Arquivos ou mande para o seu WhatsApp de vez em quando.';abrir('dCfg')};
 function showLogo(){$('cLogoImg').hidden=!logoTmp;$('cLogoDel').hidden=!logoTmp;if(logoTmp)$('cLogoImg').src=logoTmp}
 $('cLogo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image(),u=URL.createObjectURL(f);
   im.onload=()=>{const s=Math.min(1,320/Math.max(im.width,im.height)),cv=document.createElement('canvas');cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
@@ -843,11 +952,11 @@ $('fCfg').onsubmit=e=>{e.preventDefault();const velho=nPreco();
   Object.assign(cfg,{nome:$('cNome').value.trim(),slogan:$('cSlogan').value.trim(),semLogo:!logoTmp,doc:$('cDoc').value.trim(),tel:$('cTel').value.trim(),pix:$('cPix').value.trim(),preco:num($('cPreco').value)||15,intervalo:Math.max(1,Math.round(num($('cInt').value))||15),validade:Math.max(1,Math.round(num($('cVal').value))||15),pag:$('cPag').value.trim(),logo:logoTmp===logoPadrao?'':logoTmp});
   saveC();if($('oPreco').value===velho){orc.preco=nPreco();$('oPreco').value=orc.preco}if(!orc.pag)$('oPag').value=orc.pag=cfg.pag;
   $('dCfg').close();renderAll();toast('Ajustes salvos')};
-$('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:barcos,serv:serv}),'Backup Casco '+hoje()+'.json','application/json');lsSet('bk',hoje());$('bkInfo').textContent='Último backup: '+dmy(hoje())};
+$('bkSave').onclick=()=>{baixar(JSON.stringify({app:'casco',v:1,cfg:cfg,barcos:barcos,serv:serv,orcs:orcs}),'Backup Casco '+hoje()+'.json','application/json');lsSet('bk',hoje());$('bkInfo').textContent='Último backup: '+dmy(hoje())};
 const lerTexto=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
 $('bkLoad').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;lerTexto(f).then(t=>{const a=JSON.parse(t);if(!a||a.app!=='casco'||!Array.isArray(a.barcos))throw 0;
-  return pergunta('Trocar os dados deste celular pelos do backup ('+a.barcos.length+' barcos)?','Restaurar').then(sim=>{if(!sim)return;
-  cfg=Object.assign({},CFG,a.cfg);cfg.tabela=Array.isArray(cfg.tabela)?cfg.tabela.filter(x=>x&&typeof x==='object'):TAB0();barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];saveC();saveB();saveS();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')})}).catch(()=>toast('Arquivo de backup inválido'))};
+  return pergunta('Trocar os dados '+(eu?'dos dois celulares':'deste celular')+' pelos do backup ('+a.barcos.length+' barcos)?','Restaurar').then(sim=>{if(!sim)return;
+  cfg=Object.assign({},CFG,a.cfg);cfg.tabela=Array.isArray(cfg.tabela)?cfg.tabela.filter(x=>x&&typeof x==='object'):TAB0();barcos=a.barcos;serv=Array.isArray(a.serv)?a.serv:[];if(Array.isArray(a.orcs))orcs=a.orcs;saveC();saveB();saveS();saveO();$('dCfg').close();orc=orcNovo();renderOrc(true);renderAll();toast('Backup restaurado')})}).catch(()=>toast('Arquivo de backup inválido'))};
 
 // ---------- abas e folhas ----------
 function abrir(id){const d=$(id);try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}
@@ -861,16 +970,133 @@ pages.addEventListener('scroll',()=>{const i=Math.round(pages.scrollLeft/pages.c
 addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
 
 let dia0=hoje();
-function renderAll(){renderAgenda();renderCal();renderBoats();renderPrecos();if(orc)renderOrc(false)}
+function renderAll(){renderAgenda();renderCal();renderBoats();if(!$('pCats').contains(document.activeElement))renderPrecos();if(orc)renderOrc(false);renderOrcs()}
 function boot(){
-  cfg=Object.assign({},CFG,lsGet('cfg'));if(!Array.isArray(cfg.tabela))cfg.tabela=TAB0();if(!cfg.nome)cfg.nome=CFG.nome;barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];
+  cfg=Object.assign({},CFG,lsGet('cfg'));if(!Array.isArray(cfg.tabela))cfg.tabela=TAB0();if(!cfg.nome)cfg.nome=CFG.nome;barcos=lsGet('barcos')||[];serv=lsGet('serv')||[];orcs=lsGet('orcs')||[];
   orc=orcNovo();renderOrc(true);renderAll();
   fetch('logo.png').then(r=>r.ok?r.blob():null).then(b=>{if(!b)return;const f=new FileReader();f.onload=()=>{logoPadrao=f.result};f.readAsDataURL(b)}).catch(()=>{});
   // virou o dia com o app aberto: atualiza a agenda
   const novoDia=()=>{if(hoje()!==dia0){dia0=hoje();if(sel<dia0)sel=dia0;const t=new Date();vy=t.getFullYear();vm=t.getMonth()}renderAll();avisarHoje()};
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)novoDia()});setInterval(()=>{if(hoje()!==dia0)novoDia()},60000);
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
-boot();
+// ---------- nuvem: os dois celulares com os mesmos dados ----------
+// A tela lê sempre o que está no aparelho. "sombra" é a última versão combinada com a nuvem:
+// ao salvar, só a diferença entre as duas é enviada, item por item. Sem internet, o envio espera na fila do Firebase.
+const LISTAS={barcos:{ler:()=>barcos,por:v=>{barcos=v}},serv:{ler:()=>serv,por:v=>{serv=v}},orcs:{ler:()=>orcs,por:v=>{orcs=v}}};
+const NCFG=window.CASCO_NUVEM||null;
+let F=null,fdb=null,fauth=null,ligado=false,sombra={},escutas=[],rede={},erroNuvem='',tCfg=null,tRender=null;
+const guardaSombra=c=>lsSet('sombra.'+c,sombra[c]);
+function falhou(e,auto){if(e&&e.code==='permission-denied'){if(!auto)toast('Sem permissão para essa mudança. Ela não foi salva.')}else if(e&&e.code!=='not-found'){console.error(e);toast('Não consegui salvar na nuvem')}}
+function campos(antes,agora){const m={};Object.keys(agora).forEach(k=>{if(canon(agora[k])!==canon(antes[k]))m[k]=agora[k]});Object.keys(antes).forEach(k=>{if(!(k in agora))m[k]=F.deleteField()});return m}
+function enviar(c){if(!eu||!ligado)return;const L=LISTAS[c].ler(),som=sombra[c]||(sombra[c]={}),vivos={};
+  L.forEach(x=>{if(!x.por)x.por=eu.uid;const o=copia(x);vivos[o.id]=1;const ref=F.doc(fdb,c,o.id);
+    if(!som[o.id]){som[o.id]=o;F.setDoc(ref,o).catch(e=>falhou(e,o.auto))}
+    else{const m=campos(som[o.id],o);if(Object.keys(m).length){som[o.id]=o;F.updateDoc(ref,m).catch(falhou)}}});
+  Object.keys(som).forEach(id=>{if(!vivos[id]){delete som[id];F.deleteDoc(F.doc(fdb,c,id)).catch(falhou)}});
+  lsSet(c,L);guardaSombra(c)}
+function enviarCfg(){if(!eu||!ligado||souEquipe())return;clearTimeout(tCfg);tCfg=setTimeout(enviarCfgJa,700)}
+function enviarCfgJa(){clearTimeout(tCfg);tCfg=null;if(!eu||!ligado||souEquipe())return;const o=copia(cfg),som=sombra.cfg,ref=F.doc(fdb,'empresa','cfg');
+  if(!som){sombra.cfg=o;guardaSombra('cfg');F.setDoc(ref,o).catch(falhou);return}
+  const m=campos(som,o);if(Object.keys(m).length){sombra.cfg=o;guardaSombra('cfg');F.updateDoc(ref,m).catch(falhou)}}
+addEventListener('pagehide',()=>{if(tCfg)enviarCfgJa()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&tCfg)enviarCfgJa()});
+const redesenha=()=>{clearTimeout(tRender);tRender=setTimeout(renderAll,30)};
+
+// estado da sincronização, embaixo do resumo do dia
+function situacao(){if(!eu)return '';if(erroNuvem)return erroNuvem;const v=Object.values(rede),n=v.reduce((a,x)=>a+x.fila,0),fora=!navigator.onLine||!v.length||v.some(x=>x.cache);
+  if(fora)return navigator.onLine?'Conectando à nuvem…':n?'Sem internet: '+n+(n>1?' mudanças serão enviadas':' mudança será enviada')+' depois':'Sem internet: mostrando o que está no celular';
+  return n?'Enviando…':'Sincronizado com a nuvem'}
+function renderSync(){const t=situacao();$('sync').hidden=!t;if($('sync').textContent!==t)$('sync').textContent=t}
+addEventListener('online',renderSync);addEventListener('offline',renderSync);
+function avisoConta(){return NCFG&&!eu?'<div class="aviso"><b>Dados só neste celular.</b> Entre com a sua conta para compartilhar com o outro celular.<button class="btn" id="avEntrar">Entrar</button></div>':''}
+
+function escutar(c,alvo){escutas.push(F.onSnapshot(alvo,{includeMetadataChanges:true},snap=>{
+  const cache=snap.metadata.fromCache;rede[c]={cache:cache,fila:snap.docs.filter(d=>d.metadata.hasPendingWrites).length};
+  // a primeira resposta pode vir vazia do próprio aparelho: só vale depois de falar com a nuvem uma vez
+  if(cache&&!snap.size&&Object.keys(sombra[c]||{}).length){renderSync();return}
+  const novo={};snap.docs.forEach(d=>{novo[d.id]=Object.assign({},d.data(),{id:d.id})});
+  if(c==='membros'){if(canon(novo)!==canon(membros)){membros=novo;lsSet('membros',membros);redesenha()}renderSync();return}
+  if(canon(novo)!==canon(sombra[c]||{})||canon(LISTAS[c].ler().map(x=>x.id).sort())!==canon(Object.keys(novo).sort())){
+    sombra[c]=novo;LISTAS[c].por(Object.values(copia(novo)));lsSet(c,LISTAS[c].ler());guardaSombra(c);redesenha()}
+  renderSync()},erroEscuta))}
+function erroEscuta(e){console.error(e);erroNuvem=e.code==='permission-denied'?'Esta conta está sem acesso. Fale com o proprietário.':'Não consegui falar com a nuvem';renderSync()}
+function escutarCfg(){escutas.push(F.onSnapshot(F.doc(fdb,'empresa','cfg'),snap=>{if(!snap.exists()||tCfg)return;const d=snap.data();if(canon(d)===canon(sombra.cfg||{}))return;
+  sombra.cfg=copia(d);guardaSombra('cfg');usarCfg(d);redesenha()},erroEscuta))}
+function usarCfg(d){const velho=nPreco();cfg=Object.assign({},CFG,copia(d));if(!Array.isArray(cfg.tabela))cfg.tabela=TAB0();lsSet('cfg',cfg);
+  if(orc&&$('oPreco').value===velho){orc.preco=nPreco();$('oPreco').value=orc.preco}}
+const alvoDe=c=>c==='orcs'&&souEquipe()?F.query(F.collection(fdb,'orcs'),F.where('por','==',eu.uid)):F.collection(fdb,c);
+
+function comecar(){ // já entrou antes neste aparelho: envia o que ficou pendente e passa a escutar
+  ['barcos','serv','orcs','cfg'].forEach(c=>{sombra[c]=lsGet('sombra.'+c)||(c==='cfg'?null:{})});
+  ligado=true;erroNuvem='';Object.keys(LISTAS).forEach(enviar);if(!souEquipe())enviarCfgJa();
+  ['membros','barcos','serv','orcs'].forEach(c=>escutar(c,alvoDe(c)));escutarCfg();papelNaTela();renderAll()}
+
+// primeira vez neste aparelho: descobre o papel, junta o que já existia aqui e baixa o da nuvem
+async function primeiraVez(user,nome){
+  const ref=F.doc(fdb,'membros',user.uid);let papel='';
+  try{const m=await F.getDocFromServer(ref);if(m.exists()){nome=nome||m.data().nome}}catch(e){if(e.code!=='permission-denied')throw e}
+  for(const p of ['dono','equipe']){try{await F.setDoc(ref,{papel:p,nome:nome||'Sem nome'});papel=p;break}catch(e){if(e.code!=='permission-denied')throw e}}
+  if(!papel){await F.signOut(fauth);throw{code:'sem-acesso'}}
+  const quem={uid:user.uid,papel:papel,nome:nome||'Sem nome'},antes=eu;eu=quem;
+  try{
+    const nuvem={};for(const c of Object.keys(LISTAS)){nuvem[c]={};(await F.getDocsFromServer(alvoDe(c))).docs.forEach(d=>{nuvem[c][d.id]=Object.assign({},d.data(),{id:d.id})})}
+    const cf=await F.getDocFromServer(F.doc(fdb,'empresa','cfg'));
+    const novos={};let n=0;Object.keys(LISTAS).forEach(c=>{novos[c]=LISTAS[c].ler().filter(x=>!nuvem[c][x.id]);n+=novos[c].length});
+    let juntar=false;
+    if(n){lsSet('antes',{cfg:cfg,barcos:barcos,serv:serv,orcs:orcs}); // cópia de segurança do que havia neste celular
+      if($('dLogin').open)$('dLogin').close();
+      juntar=await pergunta('Este celular já tem '+novos.barcos.length+' barcos, '+novos.serv.length+' limpezas e '+novos.orcs.length+' orçamentos. Enviar para a nuvem?','Enviar')}
+    Object.keys(LISTAS).forEach(c=>{sombra[c]=nuvem[c];lsSet('sombra.'+c,nuvem[c]);LISTAS[c].por(Object.values(copia(nuvem[c])).concat(juntar?novos[c]:[]));lsSet(c,LISTAS[c].ler())});
+    if(cf.exists()){sombra.cfg=cf.data();lsSet('sombra.cfg',sombra.cfg);usarCfg(sombra.cfg)}
+    else{sombra.cfg=null;lsSet('sombra.cfg',null);if(papel==='equipe'){cfg=Object.assign({},CFG,{tabela:TAB0()});lsSet('cfg',cfg)}}
+    lsSet('eu',eu)}
+  catch(e){eu=antes;throw e}
+  orc=orcNovo();renderOrc(true);comecar()}
+
+function papelNaTela(){const e=souEquipe();document.querySelectorAll('[data-dono]').forEach(x=>{x.hidden=e});document.querySelectorAll('[data-nuvem]').forEach(x=>{x.hidden=!NCFG})}
+function ligarNuvem(){papelNaTela();if(!NCFG)return;
+  const sf=document.createElement('script');sf.src='firebase.js';sf.onerror=()=>{erroNuvem='Não consegui carregar a parte da nuvem';renderSync()};
+  sf.onload=()=>{try{F=window.FB;const app=F.initializeApp(NCFG);fauth=F.initializeAuth(app,{persistence:[F.indexedDBLocalPersistence,F.browserLocalPersistence]});
+    fdb=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
+    if(NCFG.emulador){F.connectAuthEmulator(fauth,'http://127.0.0.1:9099',{disableWarnings:true});F.connectFirestoreEmulator(fdb,'127.0.0.1',8080)}
+    let ouvi=false;F.onAuthStateChanged(fauth,u=>{if(ouvi)return;ouvi=true;
+      if(u&&eu&&u.uid===eu.uid)comecar();
+      else if(u&&!eu)primeiraVez(u,'').catch(()=>{});
+      else if(eu){erroNuvem='Entre de novo para sincronizar';renderSync()}
+      else if(!barcos.length)abrirLogin()})}
+    catch(e){console.error(e);erroNuvem='Não consegui ligar a nuvem neste celular';renderSync()}};
+  document.head.appendChild(sf)}
+
+const ERROS={'auth/invalid-credential':'E-mail ou senha errados.','auth/wrong-password':'E-mail ou senha errados.','auth/user-not-found':'E-mail ou senha errados.','auth/invalid-email':'Esse e-mail não parece certo.','auth/too-many-requests':'Muitas tentativas. Espere alguns minutos.','auth/network-request-failed':'Sem internet. Para entrar pela primeira vez precisa de sinal.','unavailable':'Sem internet. Para entrar pela primeira vez precisa de sinal.','sem-acesso':'Esta conta não tem acesso. O proprietário precisa liberar.'};
+function abrirLogin(){$('lErro').textContent='';$('lSenha').value='';if(eu)$('lNome').value=eu.nome;if(!$('dLogin').open)abrir('dLogin')}
+$('fLogin').onsubmit=async e=>{e.preventDefault();if(!fauth){$('lErro').textContent='Ainda carregando, tente de novo.';return}
+  const nome=$('lNome').value.trim();if(!nome){$('lErro').textContent='Falta o seu nome.';return}
+  $('lOk').disabled=true;$('lOk').textContent='Entrando…';$('lErro').textContent='';
+  try{const r=await F.signInWithEmailAndPassword(fauth,$('lMail').value.trim(),$('lSenha').value);
+    if(eu&&eu.uid===r.user.uid){if(!ligado)comecar()}
+    else if(eu){await F.signOut(fauth);throw{code:'outra'}}
+    else await primeiraVez(r.user,nome);
+    if($('dLogin').open)$('dLogin').close();toast('Pronto, '+eu.nome+'!')}
+  catch(x){if(!ERROS[x.code]&&x.code!=='outra')console.error(x);const t=x.code==='outra'?'Este celular está com a conta de '+eu.nome+'. Saia dela primeiro.':ERROS[x.code]||'Não consegui entrar. Tente de novo.';$('lErro').textContent=t;if(!$('dLogin').open)toast(t)}
+  $('lSenha').value='';$('lOk').disabled=false;$('lOk').textContent='Entrar'};
+$('lEsq').onclick=()=>{const m=$('lMail').value.trim();if(!m||!fauth){$('lErro').textContent='Escreva o seu e-mail acima e toque de novo.';return}
+  F.sendPasswordResetEmail(fauth,m).then(()=>{$('lErro').textContent='Se o e-mail tiver conta, chega um link para criar outra senha.'}).catch(e=>{$('lErro').textContent=ERROS[e.code]||'Não consegui enviar agora.'})};
+
+function abrirConta(){if(!eu){abrirLogin();return}
+  $('ctPapel').textContent=souEquipe()?'Equipe':'Proprietário';
+  $('ctLin').innerHTML=Object.values(membros).map(m=>'<li><span>'+esc(m.nome)+(m.id===eu.uid?' (você)':'')+'</span><span style="color:var(--mute)">'+(m.papel==='dono'?'Proprietário':'Equipe')+'</span></li>').join('');
+  $('ctTxt').textContent=situacao()+(souEquipe()?'. Logo, nome da empresa e preços são definidos pelo proprietário.':'. A equipe marca mergulhos, cadastra clientes e gera orçamentos. Só você exclui e muda os dados da empresa.');
+  $('ctSair').textContent=erroNuvem&&!ligado?'Entrar de novo':'Sair deste celular';abrir('dConta')}
+$('cConta').onclick=()=>{$('dCfg').close();abrirConta()};
+$('ctSair').onclick=async()=>{if(!ligado){$('dConta').close();abrirLogin();return}
+  if(tCfg)enviarCfgJa();
+  const foi=await Promise.race([F.waitForPendingWrites(fdb).then(()=>true),new Promise(o=>setTimeout(()=>o(false),2500))]);
+  if(!await pergunta(foi?'Sair? Os dados saem deste celular e continuam na nuvem.':'Há mudanças que ainda não foram para a nuvem. Se sair agora, elas se perdem.','Sair'))return;
+  ligado=false;escutas.forEach(f=>f());
+  try{await F.signOut(fauth);await F.terminate(fdb);await F.clearIndexedDbPersistence(fdb)}catch(e){console.error(e)}
+  Object.keys(localStorage).filter(k=>k.indexOf('casco.')===0).forEach(k=>localStorage.removeItem(k));location.reload()};
+
+boot();ligarNuvem();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').then(()=>avisarHoje()).catch(()=>{});
 const sc=document.createElement('script');sc.src='../jspdf.umd.min.js';sc.onload=()=>{$('oPdf').disabled=false};sc.onerror=()=>toast('Não consegui carregar o gerador de PDF. Recarregue a página.');document.head.appendChild(sc);
 }

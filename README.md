@@ -15,6 +15,10 @@ App de celular para quem faz limpeza de casco por mergulho: agenda do dia, calen
 - **Preços:** o mergulho avulso é R$ 15,00 por pé. O plano mensal (2 mergulhos) usa o valor fechado que você colocar para cada tamanho na aba Preços. Se o barco tiver um plano fixo combinado (no cadastro dele), vale o valor do barco.
 - Lembretes: o sino mostra os avisos do dia. Para ser avisado sem abrir o app, use "Pôr todas as limpezas no calendário do celular" (aviso 2 dias antes e às 07:00 do dia).
 - Dados da empresa, logo, chave PIX e preço por pé ficam no botão de ajustes, no topo da Agenda. Faça backup por lá.
+- **Não foi limpo:** guarda o dia e o motivo e já remarca, se tiver data.
+- **Orçamentos gerados:** cada PDF fica guardado no fim da aba Orçamento e pode ser aberto de novo.
+- **Duas pessoas (opcional):** com o Firebase ligado em `casco/config.js`, o proprietário e a equipe veem os mesmos dados. O passo a passo está em `casco/CONFIGURAR-NUVEM.md` e as permissões em `casco/firestore.rules`. Com `config.js` em `null`, o app funciona só no aparelho.
+- `casco/firebase.js` é o SDK do Firebase 13.5.1 empacotado com esbuild a partir de `casco/firebase-src.js`.
 
 # Livre para Gastar (pasta `financas/`)
 

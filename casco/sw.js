@@ -1,7 +1,7 @@
 // Guarda o app no aparelho para abrir na hora, mesmo sem internet (na marina).
 // Abre sempre pelo que está guardado e atualiza em segundo plano.
-const C='casco-v3';
-const FILES=['./','index.html','manifest.json','icon.png','logo.png','icon-192.png','icon-512.png','../jspdf.umd.min.js',
+const C='casco-v4';
+const FILES=['./','index.html','manifest.json','config.js','firebase.js','icon.png','logo.png','icon-192.png','icon-512.png','../jspdf.umd.min.js',
   '../fonts/barlow-latin-400-normal.woff2','../fonts/barlow-latin-500-normal.woff2','../fonts/barlow-latin-600-normal.woff2','../fonts/barlow-latin-700-normal.woff2',
   '../fonts/barlow-condensed-latin-600-normal.woff2','../fonts/barlow-condensed-latin-700-normal.woff2'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(FILES.map(f=>c.add(f).catch(()=>{})))));self.skipWaiting()});
