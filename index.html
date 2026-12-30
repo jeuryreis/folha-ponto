@@ -638,17 +638,17 @@ function pdf(){
     rows.forEach(r=>{doc.rect(L,y,R-L,rh);doc.line(mid,y,mid,y+rh);doc.text(r[0],L+1,y+rh-1.1);doc.text(r[1],mid+1,y+rh-1.1);y+=rh});return y};
   let y=box(38,'Empregador(a)',[['Nome: '+perfil.emp,'CNPJ: '+perfil.cnpj]]);
   y=box(y+9,'Empregado(a)',[['Nome: '+perfil.nome,'CPF: '+perfil.cpf],['Cargo: '+perfil.cargo,'CTPS: '+perfil.ctps]]);
-  const top=y+9,cols=[L,L+15,L+58,L+121,R],rh=15*pt,n=new Date(vy,vm+1,0).getDate(),bottom=top+rh*32;
+  const top=y+9,cols=[L,L+15,L+58,L+111,R],rh=15*pt,n=new Date(vy,vm+1,0).getDate(),bottom=top+rh*32;
   doc.rect(L,top,R-L,rh*32);cols.slice(1,-1).forEach(x=>doc.line(x,top,x,bottom));for(let i=1;i<32;i++)doc.line(L,top+i*rh,R,top+i*rh);
   doc.setFontSize(10);const by=i=>top+(i+1)*rh-1.6;
   doc.text('Dia',(cols[0]+cols[1])/2,by(0),{align:'center'});doc.text('Hora Extra',cols[1]+1.4,by(0));doc.text('Compensação',(cols[2]+cols[3])/2,by(0),{align:'center'});doc.text('Justificativa',(cols[3]+cols[4])/2,by(0),{align:'center'});
   const m=mes(mkey(vy,vm));
   for(let d=1;d<=31;d++){doc.setFontSize(10);doc.text(String(d),(cols[0]+cols[1])/2,by(d),{align:'center'});if(d>n)continue;
     const o=m.dias[d]||{p:[]},he=heOf(vy,vm,d,o),co=toMin(o.co);
-    const fit=(txt,x,w)=>{let fs=10;doc.setFontSize(fs);while(doc.getTextWidth(txt)>w&&fs>6.5){fs-=.5;doc.setFontSize(fs)}let s=txt;while(doc.getTextWidth(s)>w&&s.length>3)s=s.slice(0,-2);if(s!==txt)s=s.slice(0,-1)+'…';doc.text(s,x,by(d))};
+    const fit=(txt,x,w,al)=>{let fs=10;doc.setFontSize(fs);while(doc.getTextWidth(txt)>w&&fs>6.5){fs-=.5;doc.setFontSize(fs)}let s=txt;while(doc.getTextWidth(s)>w&&s.length>3)s=s.slice(0,-2);if(s!==txt)s=s.slice(0,-1)+'…';doc.text(s,x,by(d),{align:al||'left'})};
     const ps=ef(o);
     if(ps.length&&!co){let t=[];for(let i=0;i<ps.length;i+=2)t.push(ps[i]+' às '+(ps[i+1]||''));fit(t.join(', '),cols[1]+1.4,cols[2]-cols[1]-2.4)}
-    if(co){const ct=co===240?'8:00 às 12:00':co===480?'8:00 às 12:00, 13:00 às 17:00':fmt(co);fit(ct,cols[2]+1.4,cols[3]-cols[2]-2.4)}
+    if(co){const ct=co===240?'8:00 às 12:00':co===480?'8:00 às 12:00, 13:00 às 17:00':fmt(co);fit(ct,(cols[2]+cols[3])/2,cols[3]-cols[2]-2.4,'center')}
     let j=o.ju||'';if(!j&&isFer(vy,vm,d,o))j='Feriado';if(!j&&isFolga(vy,vm,d,o))j='Folga';
     if(j)fit(j,cols[3]+1.2,cols[4]-cols[3]-2.4)}
   const sy=bottom+20;doc.line(L,sy,L+65,sy);doc.line(R-70,sy,R-5,sy);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Assinatura Empregado',L,sy+4.6);doc.text('Assinatura Comandante',R-70,sy+4.6);
