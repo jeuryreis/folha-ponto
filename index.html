@@ -129,15 +129,26 @@ details[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
 .det li span:last-child{flex:none;font-weight:600}
 .det .hint{margin:0;padding:10px 0;border-top:1px solid var(--line)}
 
-/* holerite e resumo do ano */
+/* demonstrativo e resumo do ano */
 .hol{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px;font-weight:600;line-height:1.3;text-align:left;font-variant-numeric:tabular-nums}
 .hol span+span{flex:none;color:var(--link)}
 .hol:active,.an:active{background:var(--soft)}
 .hol span.mais{color:var(--ink)}
 .hol span.falta,.an .falta,#hDif.falta,#aTot .falta{color:var(--warn)}
 .hol span.certo,.an .certo,#hDif.certo,#aTot .certo{color:var(--ok)}
-#hDif{margin:12px 0 0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;min-height:1.45em}
-.calc{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 0;border-block:1px solid var(--line);font-variant-numeric:tabular-nums}
+#hDif{margin:0;font-size:24px;font-weight:700;line-height:1.2}
+#hVal{margin:4px 0 0}
+#hVal .falta{color:var(--warn)}
+#hol .dhead{margin-bottom:16px}
+#hol p{margin:0}
+.lin{padding:12px 0;border-top:1px solid var(--line)}
+.lin b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.lin .c3{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.9fr) minmax(0,1.1fr);gap:8px;margin-top:6px}
+.lin select,.lin input{padding-inline:8px}
+#hLinhas .addp{display:block}
+.barra{height:6px;border-radius:3px;background:var(--line);margin-top:12px;overflow:hidden}
+.barra i{display:block;height:100%;width:8%;background:var(--sea2);transition:width .2s}
+.apaga{background:none;border:0;padding:0;min-height:44px;color:var(--warn);font-size:15px;text-decoration:underline;text-underline-offset:3px}
 .an{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center;width:100%;padding:8px 0;min-height:56px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:16px;line-height:1.3;text-align:right;font-variant-numeric:tabular-nums}
 .an>:first-child{text-align:left}
 .an small{display:block;font-size:14px;color:var(--mute)}
@@ -395,16 +406,31 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
 <dialog id="ano" aria-labelledby="aTit"><div class="dlg">
   <div class="mhead"><div class="mt"><h2 id="aTit"></h2></div><button class="nav" type="button" data-ano="-1" aria-label="Ano anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav" type="button" data-ano="1" aria-label="Próximo ano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="aLista"></div><p id="aTot"></p>
-  <div class="hint">Toque no mês para informar o valor pago. Valores brutos em reais, calculados com o salário e os percentuais que estão hoje nos Ajustes.</div>
+  <div class="hint">Toque no mês para conferir o demonstrativo. Valores brutos em reais. O mês com demonstrativo usa o salário dele; os outros usam o salário dos Ajustes.</div>
   <div class="acts um"><button type="button" class="btn" id="aFechar">Fechar</button></div>
 </div></dialog>
 <dialog id="hol" aria-labelledby="hTit"><form class="dlg" id="hForm" method="dialog">
-  <h2 id="hTit"></h2>
-  <div class="calc"><span>Calculado pelo app</span><b id="hCalc"></b></div>
-  <label for="hPago">Valor pago no holerite (R$)</label><input id="hPago" inputmode="decimal" autocomplete="off" placeholder="0,00">
-  <p id="hDif" role="status"></p>
-  <div class="hint">Some as linhas do holerite de horas extras, adicional noturno, DSR sobre horas extras e folga trabalhada, antes dos descontos. Se a empresa paga as horas no mês seguinte, use o holerite em que as horas deste mês foram pagas.</div>
-  <div class="acts"><button type="button" class="btn ghost" id="hCancel">Cancelar</button><button type="submit" class="btn">Salvar</button></div>
+  <div class="dhead"><h2 id="hTit">Demonstrativo</h2><small id="hMes"></small></div>
+  <div id="hPede">
+    <p>Envie o PDF, um print ou uma foto do demonstrativo. O app lê as horas extras e compara com as suas marcações.</p>
+    <p class="status warn" id="hErro" hidden></p>
+    <label class="btn" id="hEsc">Escolher PDF ou foto<input type="file" id="hArq" accept="application/pdf,.pdf,image/*" hidden></label>
+    <div class="hint">O arquivo é lido no próprio celular e não é enviado para ninguém. Na foto, enquadre a folha inteira, de frente e com boa luz. Se a empresa paga as horas no mês seguinte, envie o demonstrativo em que as horas deste mês foram pagas.</div>
+  </div>
+  <div id="hLendo" role="status" hidden><p id="hPasso"></p><div class="barra"><i id="hBarra"></i></div></div>
+  <div id="hRes" hidden>
+    <p id="hDif" role="status"></p><p id="hVal"></p>
+    <div id="hTab"></div>
+    <p class="hint" id="hObs"></p>
+    <details class="det" id="hDet"><summary>Conferir o que foi lido</summary>
+      <div class="hint">Se algo saiu errado na leitura, corrija aqui. A comparação muda na hora.</div>
+      <label for="hSal">Salário base no demonstrativo (R$)</label><input id="hSal" inputmode="decimal" autocomplete="off">
+      <div id="hLinhas"></div>
+    </details>
+    <button type="button" class="btn ghost" id="hOutro">Enviar outro arquivo</button>
+    <button type="button" class="apaga" id="hApaga">Apagar este demonstrativo</button>
+  </div>
+  <div class="acts"><button type="button" class="btn ghost" id="hCancel">Cancelar</button><button type="submit" class="btn" id="hSalva">Salvar</button></div>
 </form></dialog>
 <dialog id="conf" aria-labelledby="cTit"><div class="dlg">
   <h2 id="cTit"></h2><p id="cTxt"></p><ul id="cList"></ul>
@@ -446,14 +472,17 @@ function isFer(y,m,d,o){if(o&&o.fe!=null)return !!o.fe;return ferNac(y,m,d)}
 const num=(v,def)=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:def};
 function money(v){let s=String(v||'').trim().replace(/[R$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(!/\.\d{1,2}$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:0}
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-function horaBase(){const s=money(perfil.salario),dv=num(perfil.divisor,220)||220;return s?s/dv:0}
+// k = 'AAAA-MM': usa o salário base do demonstrativo daquele mês, se foi lido
+let rasc=null; // demonstrativo aberto na tela, ainda não salvo
+function salMes(k){const d=rasc&&rasc.k===k?rasc:k&&mes(k).dem;return (d&&d.sal)||money(perfil.salario)}
+function horaBase(k){const s=salMes(k),dv=num(perfil.divisor,220)||220;return s?s/dv:0}
 // separa minutos diurnos e noturnos (22h–5h; se cobriu a noite inteira, o que passa das 5h continua noturno)
 function calc(y,m,d,o){const r={D:0,N:0,pct:0,val:0,vn:0};if(toMin(o.co))return r;
   const p=ef(o),dob=isFolga(y,m,d,o)||isFer(y,m,d,o),sab=new Date(y,m,d).getDay()===6;
   r.pct=dob?num(perfil.pDob,100):sab?num(perfil.pSab,50):num(perfil.pHe,50);
   for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;
     let full=false;for(let t=a;t<b;t++){const h=t%1440,noite=h>=1320||h<300;if(h===1320&&t+420<=b)full=true;if(noite||(full&&h>=300&&h<1320&&t>=1440))r.N++;else r.D++}}
-  const hb=horaBase(),f=1+r.pct/100;const pn=num(perfil.pNoturno,20)/100;r.vn=r.N/52.5*hb*pn*f;r.val=r.D/60*hb*f+r.N/52.5*hb*(1+pn)*f;return r}
+  const hb=horaBase(mkey(y,m)),f=1+r.pct/100;const pn=num(perfil.pNoturno,20)/100;r.vn=r.N/52.5*hb*pn*f;r.val=r.D/60*hb*f+r.N/52.5*hb*(1+pn)*f;return r}
 function worked(o){let t=0;const p=ef(o);for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;t+=b-a}return t}
 function heOf(y,m,d,o){return toMin(o.co)?0:worked(o)}
 
@@ -568,8 +597,8 @@ function renderTop(){
 function totalMes(y,mo){const ds=mes(mkey(y,mo)).dias,n=new Date(y,mo+1,0).getDate(),t={sh:0,sc:0,grp:{},nt:0,ntv:0,tv:0,rest:0,n:n,sf:semFolga(y,mo)};
   for(let d=1;d<=n;d++){const o=ds[d]||{p:[]},he=heOf(y,mo,d,o);t.sh+=he;t.sc+=toMin(o.co)||0;
     if(new Date(y,mo,d).getDay()===0||isFer(y,mo,d,ds[d]))t.rest++;
-    if(he){const c=calc(y,mo,d,o),g=t.grp[c.pct]||(t.grp[c.pct]={min:0,val:0});g.min+=c.D+c.N;g.val+=c.val-c.vn;t.nt+=c.N;t.ntv+=c.vn;t.tv+=c.val}}
-  t.dsr=t.tv*t.rest/(n-t.rest);t.ftm=sfTot(t.sf)*jornadaMin();t.ftv=t.ftm/60*horaBase()*(1+num(perfil.pDob,100)/100);t.total=t.tv+t.dsr+t.ftv;return t}
+    if(he){const c=calc(y,mo,d,o),g=t.grp[c.pct]||(t.grp[c.pct]={min:0,val:0,n:0});g.min+=c.D+c.N;g.n+=c.N;g.val+=c.val-c.vn;t.nt+=c.N;t.ntv+=c.vn;t.tv+=c.val}}
+  t.dsr=t.tv*t.rest/(n-t.rest);t.ftm=sfTot(t.sf)*jornadaMin();t.ftv=t.ftm/60*horaBase(mkey(y,mo))*(1+num(perfil.pDob,100)/100);t.total=t.tv+t.dsr+t.ftv;return t}
 // diferença entre o pago e o calculado; menos de 1 real é arredondamento
 function difPago(pago,total){const d=pago-total;return Math.abs(d)<1?{c:'certo',t:'Confere'}:d<0?{c:'falta',t:'Faltam '+B(-d)}:{c:'',t:B(d)+' a mais'}}
 const pagoMes=k=>{const v=mes(k).pago;return typeof v==='number'&&isFinite(v)?v:null};
@@ -601,7 +630,7 @@ function renderMonth(){
     h+='<button class="day'+cls+'" data-d="'+d+'" aria-label="'+d+' de '+MESES[vm]+'"><span class="dn">'+d+'<small>'+SEM[wd]+'</small></span><span class="dt'+(hs.length||o.ju?' has':'')+'">'+meio+'</span><span class="dx'+(he?'':' co')+'">'+extra+'</span></button>';
   }
   $('days').innerHTML=h;$('sHe').textContent=fmt(sh);$('sCo').textContent=fmt(sc);$('sSa').textContent=fmt(sh-sc);$('sSa').classList.toggle('neg',sh-sc<0);
-  const hb=horaBase(),v=$('val');
+  const hb=horaBase(mkey(vy,vm)),v=$('val');
   if(!hb){v.innerHTML='<small>Valor das horas extras</small><div>Informe o salário bruto para calcular o valor.</div>'+(sf.length?'<div class="nota">'+sfTxt(sfTot(sf))+' neste mês, pagas a '+pD+'%.</div>':'')+'<button class="btn" id="goSal">Informar salário</button>';
     $('goSal').onclick=()=>irDados('fSal');return}
   const rows=Object.keys(grp).sort((a,b)=>a-b).map(k=>'<li><span>Horas extras a '+k+'%<small>'+fmt(grp[k].min)+'</small></span><span>'+B(grp[k].val)+'</span></li>').join('');
@@ -611,9 +640,9 @@ function renderMonth(){
     (sf.length?'<li><span>Folga trabalhada a '+pD+'%<small>'+sfTot(sf)+(sfTot(sf)>1?' dias, ':' dia, ')+fmt(ftm)+'</small></span><span>'+B(ftv)+'</span></li>':'')+
     (nt?'<li><span>Adicional noturno de '+num(perfil.pNoturno,20)+'%<small>'+fmt(nt)+'</small></span><span>'+B(ntv)+'</span></li>':'')+
     (tv?'<li><span>Reflexo no DSR<small>'+rest+' domingos e feriados ÷ '+(n-rest)+' dias úteis</small></span><span>'+B(dsr)+'</span></li>':'')+
-    '<li><span>Valor da hora normal<small>Salário ÷ '+(num(perfil.divisor,220)||220)+'</small></span><span>'+B(hb)+'</span></li></ul>'+
+    '<li><span>Valor da hora normal<small>Salário ÷ '+(num(perfil.divisor,220)||220)+((m.dem&&m.dem.sal)?', salário do demonstrativo':'')+'</small></span><span>'+B(hb)+'</span></li></ul>'+
     (sc?'<div class="hint">Horas compensadas com folga não entram no valor.</div>':'')+'</details>'+
-    '<button type="button" class="hol" id="holBt">'+(dif?'<span>Pago no holerite<small>'+B(pago)+'</small></span><span class="'+(dif.c||'mais')+'">'+dif.t+'</span>':'<span>Conferir com o holerite</span><span>Informar</span>')+'</button>';
+    '<button type="button" class="hol" id="holBt">'+linhaDem(vy,vm,pago,dif)+'</button>';
   $('holBt').onclick=()=>abrirHol(vy,vm);
   $('eye').onclick=()=>{ocultar=!ocultar;lsSet('ocultar',ocultar);renderMonth();$('eye').focus()};
   v.querySelector('.det').ontoggle=e=>{valAberto=e.target.open};
@@ -665,32 +694,91 @@ $('form').onsubmit=e=>{e.preventDefault();
   Object.assign(perfil,{nome:$('fNome').value.trim(),cpf:$('fCpf').value.trim(),ctps:$('fCtps').value.trim(),cargo:$('fCargo').value.trim(),emp:$('fEmp').value.trim(),cnpj:$('fCnpj').value.trim(),folga:+$('fFolga').value,jornada:toMin($('fJor').value)>0?fmt(toMin($('fJor').value)):'8:00',salario:$('fSal').value.trim(),divisor:num($('fDiv').value,220)||220,pHe:num($('pHe').value,50),pSab:num($('pSab').value,50),pDob:num($('pDob').value,100),pNoturno:num($('pNot').value,20)});
   savePerfil();renderAll();renderForm();$('dados').open=false;toast('Dados salvos')};
 
-// holerite: valor pago guardado no mês (entra no backup junto)
+// demonstrativo de pagamento: o que foi lido fica no mês (dem) e a soma em reais também (pago); entram no backup
 const mostrar=d=>{try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0};
-const valorOk=s=>/^(R\$)?\s*\d[\d.,]*$/.test(s),real=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-let hk=null,hTotal=0;
-function abrirHol(y,m){hk=mkey(y,m);hTotal=totalMes(y,m).total;const v=pagoMes(hk);
-  $('hTit').textContent='Holerite de '+MESES[m]+' de '+y;$('hCalc').textContent=B(hTotal);$('hPago').value=v==null?'':real(v);difHol();mostrar($('hol'));
-  if(v==null)$('hPago').focus();else if(document.activeElement)document.activeElement.blur()}
-function difHol(){const s=$('hPago').value.trim(),e=$('hDif'),d=s&&valorOk(s)?difPago(money(s),hTotal):null;e.textContent=d?d.t:'';e.className=d?d.c:''}
-$('hPago').oninput=difHol;$('hCancel').onclick=()=>$('hol').close();
-$('hForm').onsubmit=e=>{e.preventDefault();const s=$('hPago').value.trim(),m=mes(hk);
-  if(s&&!valorOk(s)){toast('Use um valor como 1.250,00');return}
-  if(s)m.pago=money(s);else delete m.pago;
-  saveMes(hk);$('hol').close();renderMonth();if($('ano').open)renderAno();toast(s?'Valor do holerite salvo':'Valor do holerite apagado')};
+const real=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nomeTipo=t=>t==='not'?'Noturno':t==='dsr'?'DSR':'Horas a '+t.slice(2)+'%';
+const somaPaga=ls=>ls.reduce((a,l)=>a+(l.t!=='x'&&l.v?l.v:0),0);
+// compara tipo por tipo. a = app, d = demonstrativo (min em minutos, val em reais)
+function comparar(y,m,ls){const t=totalMes(y,m),T={},de=k=>T[k]||(T[k]={k:k,a:{min:0,val:0},d:{min:null,val:0,n:0}});
+  Object.keys(t.grp).forEach(p=>{const g=t.grp[p],x=de('he'+p);x.a.min+=g.min;x.a.val+=g.val;x.red=g.n*(60/52.5-1)});
+  if(t.ftm){const x=de('he'+num(perfil.pDob,100));x.a.min+=t.ftm;x.a.val+=t.ftv;x.ft=sfTot(t.sf)}
+  if(t.nt){const x=de('not');x.a.min=t.nt;x.a.val=t.ntv;x.red=t.nt*(60/52.5-1)}
+  if(t.dsr)de('dsr').a.val=t.dsr;
+  ls.forEach(l=>{if(l.t==='x')return;const x=de(l.t);x.d.n++;if(l.min!=null)x.d.min=(x.d.min||0)+l.min;x.d.val+=l.v||0});
+  const r=Object.values(T);let a=0,d=0,sem=false;
+  // hora noturna de 52min30: só quando é ela que faz a conta fechar em algum tipo
+  const reduz=r.some(x=>x.d.min!=null&&x.red&&Math.abs(x.a.min+x.red-x.d.min)<=2&&Math.abs(x.a.min-x.d.min)>2);
+  r.forEach(x=>{if(reduz&&x.red&&x.d.min!=null){x.a.min+=x.red;x.reduz=true}
+    x.a.min=Math.round(x.a.min);x.dif=x.k==='dsr'?null:(x.d.min||0)-x.a.min;if(x.d.n&&x.d.min==null&&x.k!=='dsr')x.dif=null;if(x.dif!=null&&Math.abs(x.dif)<=2)x.dif=0;
+    if(/^he/.test(x.k)){a+=x.a.min;if(x.d.n&&x.d.min==null)sem=true;d+=x.d.min||0}});
+  const ord=k=>k==='not'?1e3:k==='dsr'?1e4:+k.slice(2);r.sort((p,q)=>ord(p.k)-ord(q.k));
+  return {r:r,a:a,d:d,dif:sem?null:Math.abs(d-a)<=2?0:d-a,pago:somaPaga(ls),total:t.total}}
+const difHoras=n=>n==null?{c:'',t:'Horas não lidas'}:n===0?{c:'certo',t:'Horas corretas'}:n<0?{c:'falta',t:(n>-120&&n<=-60?'Falta ':'Faltam ')+fmt(-n)}:{c:'mais',t:fmt(n)+' a mais'};
+function linhaDem(y,m,pago,dif){const dm=mes(mkey(y,m)).dem;
+  if(dm){const c=comparar(y,m,dm.linhas),h=difHoras(c.dif);return '<span>Demonstrativo<small>'+fmt(c.d)+' de hora extra, '+B(c.pago)+'</small></span><span class="'+(h.c||'mais')+'">'+h.t+'</span>'}
+  if(dif)return '<span>Pago no demonstrativo<small>'+B(pago)+'</small></span><span class="'+(dif.c||'mais')+'">'+dif.t+'</span>';
+  return '<span>Conferir demonstrativo</span><span>Enviar</span>'}
+let hTarefa=0;
+function etapa(e){$('hPede').hidden=e!=='pede';$('hLendo').hidden=e!=='lendo';$('hRes').hidden=e!=='res';$('hSalva').hidden=e!=='res';$('hForm').querySelector('.acts').classList.toggle('um',e!=='res')}
+function abrirHol(y,m){const k=mkey(y,m),dm=mes(k).dem;hTarefa++;$('hErro').hidden=true;$('hMes').textContent='Horas de '+MESES[m]+' de '+y;
+  rasc={k:k,y:y,m:m,sal:dm?dm.sal:null,comp:dm?dm.comp:null,linhas:dm?dm.linhas.map(l=>Object.assign({},l)):[]};
+  $('hApaga').hidden=!dm&&pagoMes(k)==null;$('hDet').open=false;
+  if(dm){montarLinhas();mostrarRes();etapa('res')}else etapa('pede');mostrar($('hol'));if(document.activeElement)document.activeElement.blur()}
+function mostrarRes(){const c=comparar(rasc.y,rasc.m,rasc.linhas),h=difHoras(c.dif),hb=horaBase(rasc.k),e=$('hDif');
+  e.textContent=c.dif==null?'Não foi possível ler a quantidade de horas':c.dif===0?'Horas corretas':c.dif<0?h.t+' de hora extra':h.t+' no demonstrativo';e.className=h.c;
+  const v=$('hVal');v.textContent=c.dif==null?'Toque em "Conferir o que foi lido" e preencha as horas.':c.dif===0?'O demonstrativo tem '+fmt(c.d)+' de hora extra, igual às suas marcações.':'Suas marcações somam '+fmt(c.a)+' e o demonstrativo tem '+fmt(c.d)+'.';
+  if(hb&&c.pago){const d=difPago(c.pago,c.total),s=document.createElement('span');s.className=d.c==='falta'?'falta':'';s.textContent=d.c==='certo'?'O valor confere.':d.c?d.t+' no valor.':d.t+' no valor.';v.append(' ',s)}
+  const V=x=>hb?(ocultar?'••••':real(x)):'';
+  $('hTab').innerHTML='<div class="an cab"><span></span><span>Suas marcações</span><span>Demonstrativo</span></div>'+c.r.map(x=>{const s=x.k==='dsr'?'':x.dif==null?'Sem horas':x.dif===0?'Confere':x.dif<0?'Faltam '+fmt(-x.dif):fmt(x.dif)+' a mais';
+    return '<div class="an"><span>'+nomeTipo(x.k)+(s?'<small class="'+(x.dif===0?'certo':x.dif<0?'falta':'')+'">'+s+'</small>':'')+'</span><span>'+(x.k==='dsr'?V(x.a.val)||'–':fmt(x.a.min)+'<small>'+V(x.a.val)+'</small>')+'</span><span>'+(!x.d.n?'–':x.k==='dsr'?(ocultar?'••••':real(x.d.val)):(x.d.min==null?'–':fmt(x.d.min))+'<small>'+(ocultar?'••••':real(x.d.val))+'</small>')+'</span></div>'}).join('');
+  const o=[],ft=c.r.find(x=>x.ft),ps=money(perfil.salario),pp=c.r.filter(x=>/^he/.test(x.k)&&x.d.n&&![perfil.pHe,perfil.pSab,perfil.pDob].some(p=>num(p,0)===+x.k.slice(2)));
+  if(rasc.comp&&rasc.comp!==rasc.k)o.push('Este demonstrativo é de '+MESES[+rasc.comp.slice(5)-1]+' de '+rasc.comp.slice(0,4)+'.');
+  if(ft)o.push('Nas suas horas a '+num(perfil.pDob,100)+'% entram '+sfTxt(ft.ft)+' ('+fmt(ft.ft*jornadaMin())+').');
+  if(c.r.some(x=>x.reduz))o.push('A empresa usa a hora noturna de 52min30, e as suas horas foram contadas do mesmo jeito.');
+  if(rasc.sal&&Math.abs(rasc.sal-ps)>=.01)o.push('O salário base lido é '+B(rasc.sal)+(ps?' e o dos Ajustes é '+B(ps):'')+'. Neste mês vale o do demonstrativo.');
+  if(pp.length)o.push('O demonstrativo paga '+pp.map(x=>x.k.slice(2)+'%').join(' e ')+', e esse percentual não está nos Ajustes.');
+  $('hObs').textContent=o.join(' ');$('hObs').hidden=!o.length}
+function tiposDem(){const p=new Set([num(perfil.pHe,50),num(perfil.pSab,50),num(perfil.pDob,100)]);rasc.linhas.forEach(l=>{if(/^he/.test(l.t))p.add(+l.t.slice(2))});return [...p].sort((a,b)=>a-b).map(x=>'he'+x).concat('not','dsr','x')}
+function montarLinhas(){$('hSal').value=rasc.sal?real(rasc.sal):'';const box=$('hLinhas');box.textContent='';
+  rasc.linhas.forEach((l,i)=>{const e=document.createElement('div');e.className='lin';
+    e.innerHTML='<b></b><div class="c3"><select aria-label="Tipo">'+tiposDem().map(t=>'<option value="'+t+'">'+(t==='x'?'Não contar':nomeTipo(t))+'</option>').join('')+'</select><input aria-label="Horas" placeholder="Horas" autocomplete="off"><input aria-label="Valor" placeholder="Valor" inputmode="decimal" autocomplete="off"></div>';
+    e.querySelector('b').textContent=l.d||'Linha '+(i+1);const s=e.querySelector('select'),[h,v]=e.querySelectorAll('input');s.value=l.t;h.value=l.min==null?'':fmt(l.min);v.value=l.v==null?'':real(l.v);h.hidden=l.t==='dsr';
+    s.onchange=()=>{l.t=s.value;h.hidden=l.t==='dsr';mostrarRes()};
+    h.oninput=()=>{const n=toMin(h.value.replace(/[.,]/,':'));l.min=h.value.trim()&&n>=0?n:null;mostrarRes()};
+    v.oninput=()=>{l.v=v.value.trim()?money(v.value):null;mostrarRes()};box.appendChild(e)});
+  const a=document.createElement('button');a.type='button';a.className='addp';a.textContent='Adicionar linha';a.onclick=()=>{rasc.linhas.push({d:'Linha adicionada',t:tiposDem()[0],min:null,v:null});montarLinhas();mostrarRes()};box.appendChild(a)}
+$('hSal').oninput=()=>{rasc.sal=money($('hSal').value)||null;mostrarRes()};
+async function lerDemonstrativo(f){const eu=++hTarefa,prog=(t,p)=>{if(eu!==hTarefa)return;$('hPasso').textContent=p==null?t+'…':t+'… '+Math.round(p*100)+'%';$('hBarra').style.width=Math.max(8,Math.round((p||0)*100))+'%'};
+  const volta=m=>{if(eu!==hTarefa)return;$('hErro').textContent=m;$('hErro').hidden=false;etapa('pede')};
+  prog('Abrindo o arquivo',null);etapa('lendo');
+  try{if(!window.Leitor)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='leitor/leitor.js';s.onload=ok;s.onerror=()=>{s.remove();no({code:'rede'})};document.head.appendChild(s)});
+    const r=await window.Leitor.ler(f,{sal:money(perfil.salario),div:num(perfil.divisor,220)||220,pHe:num(perfil.pHe,50),pSab:num(perfil.pSab,50),pDob:num(perfil.pDob,100),pNot:num(perfil.pNoturno,20)},prog);
+    if(eu!==hTarefa)return;
+    if(!r.linhas.length){volta('Não encontrei linhas de hora extra nesse arquivo. Tente o PDF original ou uma foto mais próxima e de frente.');return}
+    rasc.sal=r.sal;rasc.comp=r.comp;rasc.linhas=r.linhas;montarLinhas();mostrarRes();$('hDet').open=false;etapa('res');$('hol').scrollTop=0}
+  catch(e){const c=e&&e.code;volta(c==='rede'?'Não foi possível carregar o leitor. Na primeira vez é preciso internet.':c==='senha'?'Esse PDF tem senha. Abra o PDF, tire um print e envie a imagem.':'Não foi possível ler esse arquivo. Tente outro PDF ou foto.')}}
+$('hArq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){$('hErro').hidden=true;lerDemonstrativo(f)}};
+$('hOutro').onclick=()=>$('hArq').click();
+const fimHol=()=>{hTarefa++;rasc=null;renderMonth();if($('ano').open)renderAno()};
+$('hol').addEventListener('close',fimHol);$('hCancel').onclick=()=>$('hol').close();
+$('hApaga').onclick=()=>{const m=mes(rasc.k);delete m.dem;delete m.pago;saveMes(rasc.k);$('hol').close();toast('Demonstrativo apagado')};
+$('hForm').onsubmit=e=>{e.preventDefault();if($('hRes').hidden)return;const m=mes(rasc.k);
+  m.dem={sal:rasc.sal,comp:rasc.comp,linhas:rasc.linhas.filter(l=>l.min!=null||l.v!=null)};m.pago=Math.round(somaPaga(rasc.linhas)*100)/100;
+  saveMes(rasc.k);$('hol').close();toast('Demonstrativo salvo')};
 // resumo do ano
 let ay=vy;
-function renderAno(){$('aTit').textContent='Resumo de '+ay;const hj=new Date(),ks=chavesMeses(),hb=horaBase(),V=v=>ocultar?'••••':real(v);
-  let h='',sh=0,tot=0,pg=0,np=0,dif=0;
+function renderAno(){$('aTit').textContent='Resumo de '+ay;const hj=new Date(),ks=chavesMeses(),V=v=>ocultar?'••••':real(v);
+  let h='',sh=0,tot=0,pg=0,np=0,dif=0,semSal=false;
   for(let m=0;m<12;m++){const k=mkey(ay,m),pago=ks.includes(k)?pagoMes(k):null;if(!ks.includes(k)||(pago==null&&!Object.values(mes(k).dias).some(marcado)))continue;
-    const t=totalMes(ay,m),atual=ay===hj.getFullYear()&&m===hj.getMonth(),d=pago!=null&&hb?difPago(pago,t.total):null;sh+=t.sh;tot+=t.total;if(pago!=null){pg+=pago;np++;dif+=pago-t.total}
-    h+='<button type="button" class="an" data-m="'+m+'"><span>'+MESES[m][0].toUpperCase()+MESES[m].slice(1)+'<small>'+fmt(t.sh)+(atual?' até hoje':'')+'</small></span><span>'+(hb?V(t.total):'–')+'</span><span>'+(pago!=null?V(pago)+(d?'<small class="'+d.c+'">'+(d.c==='certo'?d.t:d.c?'Faltam '+V(t.total-pago):V(pago-t.total)+' a mais')+'</small>':''):'<small>Informar</small>')+'</span></button>'}
-  $('aLista').innerHTML=h?'<div class="an cab"><span>Mês</span><span>Calculado</span><span>Pago</span></div>'+h+'<div class="an tot"><span>Total<small>'+fmt(sh)+'</small></span><span>'+(hb?V(tot):'–')+'</span><span>'+(np?V(pg):'–')+'</span></div>':'<p>Nenhuma marcação em '+ay+'.</p>';
-  const s=difPago(dif,0);$('aTot').innerHTML=np&&hb?(np>1?'Nos '+np+' meses com holerite: ':'No mês com holerite: ')+'<b class="'+s.c+'">'+(s.c==='certo'?'confere':s.c?'faltam '+B(-dif):s.t)+'</b>':''}
+    const hb=horaBase(k);if(!hb)semSal=true;const t=totalMes(ay,m),atual=ay===hj.getFullYear()&&m===hj.getMonth(),d=pago!=null&&hb?difPago(pago,t.total):null;sh+=t.sh;tot+=t.total;if(pago!=null){pg+=pago;np++;dif+=pago-t.total}
+    h+='<button type="button" class="an" data-m="'+m+'"><span>'+MESES[m][0].toUpperCase()+MESES[m].slice(1)+'<small>'+fmt(t.sh)+(atual?' até hoje':'')+'</small></span><span>'+(hb?V(t.total):'–')+'</span><span>'+(pago!=null?V(pago)+(d?'<small class="'+d.c+'">'+(d.c==='certo'?d.t:d.c?'Faltam '+V(t.total-pago):V(pago-t.total)+' a mais')+'</small>':''):'<small>Enviar</small>')+'</span></button>'}
+  $('aLista').innerHTML=h?'<div class="an cab"><span>Mês</span><span>Calculado</span><span>Pago</span></div>'+h+'<div class="an tot"><span>Total<small>'+fmt(sh)+'</small></span><span>'+(semSal?'–':V(tot))+'</span><span>'+(np?V(pg):'–')+'</span></div>':'<p>Nenhuma marcação em '+ay+'.</p>';
+  const s=difPago(dif,0);$('aTot').innerHTML=np&&!semSal?(np>1?'Nos '+np+' meses com demonstrativo: ':'No mês com demonstrativo: ')+'<b class="'+s.c+'">'+(s.c==='certo'?'confere':s.c?'faltam '+B(-dif):s.t)+'</b>':''}
 $('anoBt').onclick=()=>{ay=vy;renderAno();mostrar($('ano'));if(document.activeElement)document.activeElement.blur()};
 $('aFechar').onclick=()=>$('ano').close();
 document.querySelectorAll('[data-ano]').forEach(b=>b.onclick=()=>{ay+=+b.dataset.ano;renderAno();$('ano').scrollTop=0});
-$('aLista').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(!horaBase()){$('ano').close();irDados('fSal');return}abrirHol(ay,+b.dataset.m)};
+$('aLista').onclick=e=>{const b=e.target.closest('[data-m]');if(b)abrirHol(ay,+b.dataset.m)};
 
 // editor do dia
 let cur=null,curFb=0,curA7=null;
@@ -702,7 +790,7 @@ function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelec
     p.push(x[0]);if(x[1])p.push(x[1])});
   readPairs.erro=erro;return p}
 function hint(){if(!cur)return;const o={p:readPairs(),fb:curFb,a7:curA7,f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
-  const c=calc(vy,vm,cur,o),hb=horaBase();$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?', '+B(c.val):''))}
+  const c=calc(vy,vm,cur,o),hb=horaBase(mkey(vy,vm));$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?', '+B(c.val):''))}
 function irDia(y,m,d){vy=y;vm=m;renderMonth();abrirDia(d)}
 $('days').onclick=e=>{const b=e.target.closest('.day');if(b)abrirDia(+b.dataset.d)};
 function abrirDia(d){cur=d;const o=mes(mkey(vy,vm)).dias[cur]||{p:[]};
@@ -793,8 +881,8 @@ function compararBackup(all){const ks=Object.keys(all.meses).sort(),nm=k=>MESES[
   const it=[];
   if(some.length)it.push((some.length>1?some.length+' dias marcados neste celular não estão no arquivo e serão apagados: ':'1 dia marcado neste celular não está no arquivo e será apagado: ')+some.slice(0,6).join(', ')+(some.length>6?' e mais '+(some.length-6):'')+'.');
   if(muda)it.push(muda>1?muda+' dias têm marcação diferente e ficarão como no arquivo.':'1 dia tem marcação diferente e ficará como no arquivo.');
-  const ph=ks.filter(k=>pagoMes(k)!=null&&pagoMes(k)!==all.meses[k].pago).length;
-  if(ph)it.push(ph>1?'O valor do holerite de '+ph+' meses ficará como no arquivo.':'O valor do holerite de 1 mês ficará como no arquivo.');
+  const ph=ks.filter(k=>(pagoMes(k)!=null||mes(k).dem)&&(pagoMes(k)!==all.meses[k].pago||JSON.stringify(mes(k).dem)!==JSON.stringify(all.meses[k].dem))).length;
+  if(ph)it.push(ph>1?'O demonstrativo de '+ph+' meses ficará como no arquivo.':'O demonstrativo de 1 mês ficará como no arquivo.');
   if(all.perfil)it.push('Seus dados e regras ficarão como no arquivo.');
   const cm=ks.filter(k=>all.meses[k].pago!=null||Object.values(all.meses[k].dias).some(marcado));
   return {txt:!cm.length?'O arquivo não tem nenhuma marcação.':cm.length>1?'O arquivo tem '+cm.length+' meses, de '+nm(cm[0])+' a '+nm(cm[cm.length-1])+'.':'O arquivo tem '+nm(cm[0])+'.',itens:it}}
