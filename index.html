@@ -79,6 +79,15 @@ button{cursor:pointer;font-family:inherit}
 .tab svg{width:24px;height:24px;display:block}
 .tab[aria-selected=true]{color:var(--link);font-weight:700}
 
+/* avisos: hora extra sem saída e backup atrasado */
+.avisos:not(:empty){margin-bottom:16px;border-bottom:1px solid var(--line)}
+.aviso{display:flex;align-items:center;gap:12px;padding:10px 0;line-height:1.3}
+.aviso+.aviso{border-top:1px solid var(--line)}
+.aviso:first-child{padding-top:0}
+.aviso span{flex:1;font-weight:600;color:var(--warn)}
+.aviso small{display:block;font-size:15px;font-weight:400;color:var(--mute);margin-top:2px}
+.aviso button{flex:none;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--edge);background:none;color:var(--ink);font-size:16px;font-weight:600}
+
 /* mês */
 h2{font-size:24px;font-weight:700;line-height:1.15;margin:0}
 .ptitle{font-size:28px;margin-bottom:8px}
@@ -86,6 +95,11 @@ h2{font-size:24px;font-weight:700;line-height:1.15;margin:0}
 .mt{flex:1;display:flex;align-items:center;flex-wrap:wrap;gap:0 12px}
 .hoje{background:none;border:0;padding:0;color:var(--link);font-size:15px;font-weight:500;text-decoration:underline;text-underline-offset:3px;min-height:44px}
 .nav{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);display:grid;place-items:center}
+.sub .mhead{position:sticky;top:calc(60px + env(safe-area-inset-top));z-index:5;background:var(--bg);margin:-12px calc(-1*var(--g)) 0;padding:10px var(--g)}
+.sub .mhead h2{font-size:20px}
+.pdfm{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border:0;border-radius:8px;background:var(--sea2);color:#fff;font-size:16px;font-weight:600}
+.pdfm svg{width:18px;height:18px}
+.pdfm:disabled{opacity:.5}
 .nav:active{background:var(--soft)}
 .nav svg{width:20px;height:20px}
 .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line)}
@@ -129,6 +143,7 @@ details[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
 .dt{color:var(--mute)}
 .dt.has{color:var(--ink)}
 .dt u{text-decoration:none;white-space:nowrap}
+.dt .sem{color:var(--warn)}
 .dt small{display:block;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 .dx{text-align:right;color:var(--he);font-size:18px;font-weight:600;line-height:1.2}
 .dx.co{color:var(--ok)}
@@ -189,6 +204,9 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
 .opt{min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--edge);background:none;color:var(--ink);font-size:15px;font-weight:500}
 .opt[aria-pressed=true]{background:var(--sea2);border-color:var(--sea2);color:#fff}
 #dHint:not(:empty){color:var(--ink);font-weight:500}
+#cList{margin:12px 0 0;padding-left:20px}
+#cList li{margin-bottom:6px}
+#cTxt{margin:12px 0 0}
 .dlg .acts{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--bg);border-top:1px solid var(--line);margin:16px calc(-1*var(--g)) 0;padding:12px var(--g) calc(12px + env(safe-area-inset-bottom))}
 .acts .btn{margin:0}
 @media(max-width:640px){
@@ -224,6 +242,7 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
 </div></header>
   <div class="pw">
 <!--previa-->
+    <div class="avisos" id="avisos"></div>
     <div class="mhead">
       <div class="mt"><h2 class="mtitle">Mês</h2><button class="hoje" hidden>Ir para o mês atual</button></div>
       <button class="nav" data-nav="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -243,11 +262,12 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
   <div class="pw">
     <div class="mhead">
       <div class="mt"><h2 class="mtitle">Mês</h2><button class="hoje" hidden>Ir para o mês atual</button></div>
+      <button class="pdfm" type="button" data-pdf disabled aria-label="Baixar folha do mês em PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>PDF</button>
       <button class="nav" data-nav="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="nav" data-nav="1" aria-label="Próximo mês"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="days" id="days"></div>
-    <button class="btn" id="pdf" disabled>Baixar folha do mês em PDF</button>
+    <button class="btn" id="pdf" data-pdf disabled>Baixar folha do mês em PDF</button>
   </div>
 </section>
 
@@ -353,6 +373,10 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
   <textarea id="dJu" maxlength="120" placeholder="Escolha acima ou escreva"></textarea>
   <div class="acts"><button type="button" class="btn ghost" id="dCancel">Cancelar</button><button type="submit" class="btn" id="dSave">Salvar</button></div>
 </form></dialog>
+<dialog id="conf" aria-labelledby="cTit"><div class="dlg">
+  <h2 id="cTit"></h2><p id="cTxt"></p><ul id="cList"></ul>
+  <div class="acts"><button type="button" class="btn ghost" id="cNao"></button><button type="button" class="btn" id="cSim"></button></div>
+</div></dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -423,10 +447,11 @@ function familiaBordo(p,forca){if(!perfil.fab&&!forca)return 0;let extra=0;
 const FAB='Família a bordo',temFab=ju=>/fam[ií]lia a bordo/i.test(ju||'');
 const comFab=ju=>temFab(ju)?ju:(ju?ju+' · ':'')+FAB;
 // ao ligar (e ao abrir o app ligado): corrige os dias já marcados com a justificativa Família a bordo
-function aplicarFab(){if(!perfil.fab)return 0;let n=0;const ks=[];
+function chavesMeses(){const ks=[];
   try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.indexOf('ponto.m.')===0)ks.push(k.slice(8))}}catch(e){}
-  Object.keys(meses).forEach(k=>{if(!ks.includes(k))ks.push(k)});
-  ks.forEach(k=>{const m=mes(k),y=+k.slice(0,4),mo=+k.slice(5)-1;Object.keys(m.dias).forEach(d=>{const o=m.dias[d];
+  Object.keys(meses).forEach(k=>{if(!ks.includes(k))ks.push(k)});return ks.sort()}
+function aplicarFab(){if(!perfil.fab)return 0;let n=0;
+  chavesMeses().forEach(k=>{const m=mes(k),y=+k.slice(0,4),mo=+k.slice(5)-1;Object.keys(m.dias).forEach(d=>{const o=m.dias[d];
     if(!o||!o.p||!temFab(o.ju))return;const x=familiaBordo(o.p,true);if(x){saveMes(k);passaAmanha(y,mo,+d,x);n++}})});
   return n}
 function passaAmanha(y,m,d,extra){const t=new Date(y,m,d+1),o=dia(t);o.fb=extra;saveMes(mkey(t.getFullYear(),t.getMonth()))}
@@ -447,8 +472,35 @@ function saveMes(k){lsSet('m.'+k,meses[k])}
 function savePerfil(){lsSet('perfil',perfil)}
 function status(){const b=lsGet('bk'),e=$('status');
   if(!b){e.textContent='Tudo fica salvo neste iPhone. Faça um backup de vez em quando.';e.classList.remove('warn');return}
-  const dias=Math.floor((Date.now()-new Date(b+'T12:00').getTime())/864e5);
+  const dias=diasBackup();
   e.textContent='Último backup: '+b.split('-').reverse().join('/')+(dias>30?'. Faça um novo backup.':'');e.classList.toggle('warn',dias>30)}
+// dias passados com entrada e sem saída. O que está em andamento só entra depois de 12 horas aberto
+const LIMITE_ABERTA=720;
+function semSaida(){const hoje=ymd(new Date()),od=ymd(openDay()),r=[];
+  chavesMeses().forEach(k=>{const ds=mes(k).dias;Object.keys(ds).map(Number).sort((a,b)=>a-b).forEach(d=>{const o=ds[d];
+    if(!o||!o.p||o.p.length%2===0)return;const key=k+'-'+pad(d);if(key>hoje)return;
+    const correndo=key===od;if(correndo&&emCurso()<LIMITE_ABERTA)return;
+    r.push({y:+k.slice(0,4),m:+k.slice(5)-1,d:d,ini:o.p[o.p.length-1],correndo:correndo})})});
+  return r.reverse()}
+const marcado=o=>!!o&&!!((o.p&&o.p.length)||o.fb||o.a7||o.co||o.ju||o.f!=null||o.fe!=null);
+const diasBackup=()=>{const b=lsGet('bk');return b?Math.floor((Date.now()-new Date(b+'T12:00').getTime())/864e5):null};
+function renderAvisos(){const box=$('avisos');box.textContent='';
+  const por=(tit,sub,bt,fn)=>{const e=document.createElement('div');e.className='aviso';const s=document.createElement('span'),p=document.createElement('small'),b=document.createElement('button');
+    s.textContent=tit;p.textContent=sub;s.appendChild(p);b.type='button';b.textContent=bt;b.setAttribute('aria-label',bt+': '+tit);b.onclick=fn;e.append(s,b);box.appendChild(e)};
+  const ss=semSaida(),ver=ss.slice(0,3);
+  ver.forEach((x,i)=>por(x.correndo?'Hora extra aberta há '+Math.floor(emCurso()/60)+' horas':x.d+' de '+MESES[x.m]+(x.y!==new Date().getFullYear()?' de '+x.y:'')+' sem saída',
+    x.correndo?'Entrada às '+x.ini+'. Se você já parou, coloque o horário de saída.':'Entrada às '+x.ini+'. Essa hora extra não entrou na conta.'+(i===2&&ss.length>3?' Há mais '+(ss.length-3)+(ss.length>4?' dias assim.':' dia assim.'):''),
+    'Corrigir',()=>irDia(x.y,x.m,x.d)));
+  const db=diasBackup();let n=0;if(db==null)chavesMeses().forEach(k=>{n+=Object.values(mes(k).dias).filter(marcado).length});
+  if(db==null&&n>=5)por('Nenhum backup salvo','As marcações estão só neste celular.','Salvar',salvarBackup);
+  else if(db>30)por('Último backup há '+db+' dias','As marcações estão só neste celular.','Salvar',salvarBackup)}
+// pergunta antes de fazer algo; "não" também vale para quem fecha a janela
+function perguntar(c){$('cTit').textContent=c.tit;$('cTxt').textContent=c.txt||'';$('cTxt').hidden=!c.txt;
+  $('cList').textContent='';(c.itens||[]).forEach(s=>{const li=document.createElement('li');li.textContent=s;$('cList').appendChild(li)});$('cList').hidden=!(c.itens||[]).length;
+  $('cNao').textContent=c.nao;$('cSim').textContent=c.sim;
+  $('cNao').onclick=()=>{$('conf').close();if(c.aoNao)c.aoNao()};$('cSim').onclick=()=>{$('conf').close();c.aoSim()};
+  try{$('conf').showModal()}catch(e){$('conf').setAttribute('open','')}
+  $('conf').scrollTop=0}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 
 let diaVisto=ymd(new Date());
@@ -476,6 +528,7 @@ function renderTop(){
   if(h)h='<div class="th"><span>Marcações de '+(open&&ontem?'ontem':'hoje')+'</span>'+(src.p.length?'<button class="undo" id="undo">Desfazer última</button>':'')+'</div><ul>'+h+'</ul>';
   $('today').innerHTML=h;
   const u=$('undo');if(u)u.onclick=()=>{src.p.pop();saveMes(mkey(d.getFullYear(),d.getMonth()));renderAll();toast('Última marcação desfeita')};
+  renderAvisos();
   $('who').innerHTML=(perfil.nome?'<b>'+esc(perfil.nome)+'</b>':'')+esc([perfil.cargo,perfil.emp].filter(Boolean).join(', '));
 }
 function renderMonth(){
@@ -498,7 +551,7 @@ function renderMonth(){
       h+='<div class="wk"><span>'+(fim===d?'Dia '+d:d+' a '+fim)+' de '+MESES[vm].slice(0,3)+(se.need>1?'<i>, 2 folgas</i>':'')+'</span>'+pill+'</div>'}
     const o=m.dias[d]||{p:[]},f=isFolga(vy,vm,d,o),fe=isFer(vy,vm,d,o),he=heOf(vy,vm,d,o),co=toMin(o.co)||0;sh+=he;sc+=co;
     const c=calc(vy,vm,d,o);if(he){const g=grp[c.pct]||(grp[c.pct]={min:0,val:0});g.min+=c.D+c.N;g.val+=c.val-c.vn;nt+=c.N;ntv+=c.vn;tv+=c.val}
-    const ps=ef(o),hs=[];for(let i=0;i<ps.length;i+=2)hs.push('<u>'+esc(ps[i])+'–'+esc(ps[i+1]||'…')+'</u>');
+    const ps=ef(o),hs=[];for(let i=0;i<ps.length;i+=2)hs.push('<u>'+esc(ps[i])+'–'+(ps[i+1]?esc(ps[i+1]):key<hoje&&key!==ymd(openDay())?' <span class="sem">sem saída</span>':'…')+'</u>');
     const sit=[fe&&'Feriado',f&&'Folga'].filter(Boolean),notas=sit.concat((o.ju||'').split(/\s*·\s*/).filter(x=>x&&!sit.some(s=>s.toLowerCase()===x.trim().toLowerCase()))).join(', ');
     const meio=hs.length?hs.join(', ')+(notas?'<small>'+esc(notas)+'</small>':''):esc(notas||(key>hoje?'':'Sem marcação'));
     const extra=he?fmt(he)+(c.pct!==pH?'<small>'+c.pct+'%</small>':''):co?fmt(co)+'<small>compensadas</small>':'';
@@ -508,7 +561,7 @@ function renderMonth(){
   $('days').innerHTML=h;$('sHe').textContent=fmt(sh);$('sCo').textContent=fmt(sc);$('sSa').textContent=fmt(sh-sc);$('sSa').classList.toggle('neg',sh-sc<0);
   const hb=horaBase(),v=$('val');
   if(!hb){v.innerHTML='<small>Valor das horas extras</small><div>Informe o salário bruto para calcular o valor.</div>'+(sf.length?'<div class="nota">'+sfTxt(sfTot(sf))+' neste mês, pagas a '+pD+'%.</div>':'')+'<button class="btn" id="goSal">Informar salário</button>';
-    $('goSal').onclick=()=>{$('dados').open=true;irPara(2,true);setTimeout(()=>{$('fSal').scrollIntoView({block:'center'});$('fSal').focus({preventScroll:true})},450)};return}
+    $('goSal').onclick=()=>irDados('fSal');return}
   const rows=Object.keys(grp).sort((a,b)=>a-b).map(k=>'<li><span>Horas extras a '+k+'%<small>'+fmt(grp[k].min)+'</small></span><span>'+B(grp[k].val)+'</span></li>').join('');
   let rest=0;for(let d=1;d<=n;d++){if(new Date(vy,vm,d).getDay()===0||isFer(vy,vm,d,m.dias[d]))rest++}
   const dsr=tv*rest/(n-rest);
@@ -581,13 +634,15 @@ function readPairs(){const p=[];let erro='';const rows=[...$('pairs').querySelec
   readPairs.erro=erro;return p}
 function hint(){if(!cur)return;const o={p:readPairs(),fb:curFb,a7:curA7,f:$('dFolga').checked,fe:$('dFer').checked,co:$('dCo').value};const w=worked(o);if(!w){$('dHint').textContent='';return}
   const c=calc(vy,vm,cur,o),hb=horaBase();$('dHint').textContent='Hora extra no dia: '+fmt(w)+(toMin(o.co)?' (dia compensado, não conta)':' a '+c.pct+'%'+(c.N?', '+fmt(c.N)+' noturna':'')+(hb?', '+B(c.val):''))}
-$('days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;cur=+b.dataset.d;const o=mes(mkey(vy,vm)).dias[cur]||{p:[]};
+function irDia(y,m,d){vy=y;vm=m;renderMonth();abrirDia(d)}
+$('days').onclick=e=>{const b=e.target.closest('.day');if(b)abrirDia(+b.dataset.d)};
+function abrirDia(d){cur=d;const o=mes(mkey(vy,vm)).dias[cur]||{p:[]};
   $('dTitle').textContent=cur+' de '+MESES[vm];$('dSub').textContent=new Date(vy,vm,cur).toLocaleDateString('pt-BR',{weekday:'long'});
   curFb=+o.fb||0;curA7=o.a7;{const e=$('dFb'),ant=new Date(vy,vm,cur-1).getDate(),t=[];if(curA7===1)t.push('Hora extra das 7:00 às 8:00 automática (Família a bordo). Se você marcar a manhã, vale o que marcar.');if(curFb)t.push('+'+fmt(curFb)+' da noite do dia '+ant+': entram antes das 8:00, na hora extra da manhã.');e.hidden=!t.length;e.textContent=t.join(' ')}
   const box=$('pairs');box.innerHTML='';const p=o.p||[];for(let i=0;i<p.length;i+=2)box.appendChild(pairRow(p[i],p[i+1]));if(!p.length)box.appendChild(pairRow());
   $('dFolga').checked=isFolga(vy,vm,cur,o);$('dFer').checked=isFer(vy,vm,cur,o);$('dCo').value=o.co||'';$('dJu').value=o.ju||'';syncOpts();hint();
   try{$('dlg').showModal()}catch(err){$('dlg').setAttribute('open','')}
-  $('dlg').scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()}; // não abre o teclado sozinho
+  $('dlg').scrollTop=0;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur()} // não abre o teclado sozinho
 const OPTS=[{t:'Viagem'},{t:'Família a bordo'},{t:'Casa da Baleia'},{t:'Folga',folga:1},{t:'4 horas compensadas',co:'4:00'},{t:'8 horas compensadas',co:'8:00'}];
 const parts=()=>$('dJu').value.split(/\s*[·,;]\s*/).map(s=>s.trim()).filter(Boolean);
 function syncOpts(){const p=parts().map(s=>s.toLowerCase());$('opts').querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',p.includes(b.dataset.t.toLowerCase())))}
@@ -640,21 +695,45 @@ function pdf(){
   const sy=bottom+20;doc.line(L,sy,L+65,sy);doc.line(R-70,sy,R-5,sy);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Assinatura Empregado',L,sy+4.6);doc.text('Assinatura Comandante',R-70,sy+4.6);
   return doc.output('arraybuffer')}
 let dlNs=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(n=>{dlNs=n}).catch(()=>{})}catch(e){}
-function baixar(data,nome,tipo){
-  if(dlNs){dlNs.save({filename:nome,data:new Blob([data],{type:tipo})}).then(()=>toast('Arquivo salvo')).catch(e=>{if(!e||e.code!=='declined')toast('Não foi possível salvar o arquivo')});return}
+// devolve true quando o arquivo foi salvo ou enviado, false quando a pessoa cancelou ou deu erro
+async function baixar(data,nome,tipo){
+  if(dlNs){try{await dlNs.save({filename:nome,data:new Blob([data],{type:tipo})});toast('Arquivo salvo');return true}
+    catch(e){if(!e||e.code!=='declined')toast('Não foi possível salvar o arquivo');return false}}
   const f=new File([data],nome,{type:tipo});
-  if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
-  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-$('pdf').onclick=()=>{const data=pdf();if(!data){toast('Gerador de PDF ainda carregando, tente de novo');return}
-  baixar(data,'Folha de Ponto - '+MESES[vm]+' '+vy+'.pdf','application/pdf')};
-$('bkSave').onclick=()=>{const all={perfil:perfil,meses:{}};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.indexOf('ponto.m.')===0)all.meses[k.slice(8)]=JSON.parse(localStorage.getItem(k))}}catch(e){}
-  Object.keys(meses).forEach(k=>all.meses[k]=meses[k]);
-  baixar(JSON.stringify(all),'Backup Ponto.json','application/json');lsSet('bk',ymd(new Date()));status()};
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return true}
+    catch(e){if(e&&e.name==='AbortError')return false;toast('Não foi possível salvar o arquivo');return false}}
+  const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);return true}
+function gerarPdf(){const data=pdf();if(!data){toast('Gerador de PDF ainda carregando, tente de novo');return}
+  baixar(data,'Folha de Ponto - '+MESES[vm]+' '+vy+'.pdf','application/pdf')}
+// confere a folha antes de gerar: dados em branco e dias sem horário de saída
+function conferirPdf(){const falta=[['nome','Nome','fNome'],['cpf','CPF','fCpf'],['ctps','CTPS','fCtps']].filter(x=>!String(perfil[x[0]]||'').trim()),ds=mes(mkey(vy,vm)).dias,
+    ab=Object.keys(ds).map(Number).sort((a,b)=>a-b).filter(d=>ds[d]&&ds[d].p&&ds[d].p.length%2);
+  if(!falta.length&&!ab.length){gerarPdf();return}
+  perguntar({tit:'Falta preencher',itens:falta.map(x=>x[1]+' em branco').concat(ab.map(d=>'Dia '+d+' sem horário de saída')),nao:'Gerar assim mesmo',sim:'Corrigir',aoNao:gerarPdf,
+    aoSim:()=>{if(ab.length)abrirDia(ab[0]);else irDados(falta[0][2])}})}
+function irDados(id){$('dados').open=true;irPara(2,true);setTimeout(()=>{$(id).scrollIntoView({block:'center'});$(id).focus({preventScroll:true})},450)}
+document.querySelectorAll('[data-pdf]').forEach(b=>b.onclick=conferirPdf);
+async function salvarBackup(){const all={perfil:perfil,meses:{}};chavesMeses().forEach(k=>all.meses[k]=mes(k));
+  if(await baixar(JSON.stringify(all),'Backup Ponto.json','application/json')){lsSet('bk',ymd(new Date()));status();renderAvisos()}}
+$('bkSave').onclick=salvarBackup;
 const lerTexto=f=>f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)});
+// o que muda no celular se restaurar este arquivo
+function compararBackup(all){const ks=Object.keys(all.meses).sort(),nm=k=>MESES[+k.slice(5)-1]+' de '+k.slice(0,4);let some=[],muda=0;
+  ks.forEach(k=>{const a=mes(k).dias,b=all.meses[k].dias;Object.keys(a).map(Number).sort((x,y)=>x-y).forEach(d=>{if(!marcado(a[d]))return;
+    if(!marcado(b[d]))some.push(pad(d)+'/'+k.slice(5));else if(JSON.stringify(a[d])!==JSON.stringify(b[d]))muda++})});
+  const it=[];
+  if(some.length)it.push((some.length>1?some.length+' dias marcados neste celular não estão no arquivo e serão apagados: ':'1 dia marcado neste celular não está no arquivo e será apagado: ')+some.slice(0,6).join(', ')+(some.length>6?' e mais '+(some.length-6):'')+'.');
+  if(muda)it.push(muda>1?muda+' dias têm marcação diferente e ficarão como no arquivo.':'1 dia tem marcação diferente e ficará como no arquivo.');
+  if(all.perfil)it.push('Seus dados e regras ficarão como no arquivo.');
+  const cm=ks.filter(k=>Object.values(all.meses[k].dias).some(marcado));
+  return {txt:!cm.length?'O arquivo não tem nenhuma marcação.':cm.length>1?'O arquivo tem '+cm.length+' meses, de '+nm(cm[0])+' a '+nm(cm[cm.length-1])+'.':'O arquivo tem '+nm(cm[0])+'.',itens:it}}
 $('bkLoad').onchange=e=>{const f=e.target.files[0];if(!f)return;lerTexto(f).then(t=>{const all=JSON.parse(t);if(!all||!all.meses)throw 0;
-  if(all.perfil){perfil=Object.assign({},DEF,all.perfil);savePerfil()}
-  Object.keys(all.meses).forEach(k=>{meses[k]=all.meses[k];if(!meses[k].dias)meses[k].dias={};saveMes(k)});
-  renderForm();renderAll();status();toast('Backup restaurado')}).catch(()=>toast('Arquivo de backup inválido'));e.target.value=''};
+  Object.keys(all.meses).forEach(k=>{const m=all.meses[k];if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)||!m||typeof m!=='object')throw 0;if(!m.dias)m.dias={}});
+  const c=compararBackup(all);
+  perguntar({tit:'Restaurar este backup?',txt:c.txt,itens:c.itens,nao:'Cancelar',sim:'Restaurar',aoSim:()=>{
+    if(all.perfil){perfil=Object.assign({},DEF,all.perfil);savePerfil()}
+    Object.keys(all.meses).forEach(k=>{meses[k]=all.meses[k];saveMes(k)});
+    renderForm();renderAll();status();toast('Backup restaurado')}})}).catch(()=>toast('Arquivo de backup inválido'));e.target.value=''};
 
 function loadMes(k){}
 function boot(){
@@ -666,7 +745,7 @@ function boot(){
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 boot();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-const sc=document.createElement('script');sc.src='jspdf.umd.min.js';sc.onload=()=>{$('pdf').disabled=false};sc.onerror=()=>{$('status').textContent='Não foi possível carregar o gerador de PDF. Recarregue a página.'};document.head.appendChild(sc);
+const sc=document.createElement('script');sc.src='jspdf.umd.min.js';sc.onload=()=>{document.querySelectorAll('[data-pdf]').forEach(b=>b.disabled=false)};sc.onerror=()=>{$('status').textContent='Não foi possível carregar o gerador de PDF. Recarregue a página.'};document.head.appendChild(sc);
 }
 </script>
 </body>
