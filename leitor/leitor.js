@@ -44,7 +44,7 @@ function interpretar(ls,cfg){
     if(!melhor||n>melhor.n)melhor={n:n,l:l,s:s}});
   return {linhas:melhor.l,sal:sals.includes(melhor.s)||melhor.n?melhor.s||null:null,comp:competencia(ts)}}
 function linhasDe(ls,ts,hb,cfg){const achadas=[];
-  ls.forEach(l=>trechos(l.map(p=>p.t).join(' ')).forEach(({d,ns})=>{const D=limpo(d);
+  ls.forEach((l,li)=>trechos(l.map(p=>p.t).join(' ')).forEach(({d,ns,dep})=>{const D=limpo(d);
     const pm=D.match(/(\d{2,3})(?:[.,]\d{1,2})?\s*%/);let tipo=cfg.tipo?cfg.tipo(d):null,pct=pm?+pm[1]:0,pn=0;
     if(!tipo&&/\bBASE\b|TOTAL|LIQUIDO|INSS|IRRF|I\.R\.|FGTS|BANCO DE H|ATRASO|FALTA|DESCONTO DE|\b13/.test(D)&&!/EXTRA.*%/.test(D))return;
     const desc=D.replace(/\d{1,3}(?:[.,]\d{1,2})?\s*%/g,' ');
@@ -62,22 +62,29 @@ function linhasDe(ls,ts,hb,cfg){const achadas=[];
         if(!pct)pct=folga||/DOMINGO|FERIADO|FOLGA/.test(desc)?cfg.pDob:cfg.pHe;
         tipo=(no?'hn':'he')+pct}
       else tipo='not'}
-    achadas.push({d:d.replace(/[|_]+/g,' ').replace(/\s+/g,' ').trim().slice(0,48),t:tipo,min:tipo==='dsr'?null:min,v:v})}));
+    // um número só, menor que o valor de uma hora, é a quantidade: o valor pago ficou separado dela (outra palavra no meio ou linha vizinha)
+    let mn=min;
+    if(/^h[en]/.test(tipo)&&mn==null&&v!=null&&hb&&v<hb){mn=Math.round(v*60);v=valorPerto(ls,li,dep,mn/60*hb*(1+tipo.slice(2)/100),tipo[1]==='n')}
+    achadas.push({d:d.replace(/[|_]+/g,' ').replace(/\s+/g,' ').trim().slice(0,48),t:tipo,min:tipo==='dsr'?null:mn,v:v})}));
   // duas vias na mesma folha: conta uma só. Linhas iguais dentro da mesma via (dois RSR) contam as duas
   const ch=l=>l.t+'|'+l.min+'|'+l.v,n=achadas.length,m=n/2;
   if(n>1&&m%1===0&&achadas.slice(0,m).every((l,i)=>ch(l)===ch(achadas[m+i]))&&vias(ts)>1)return achadas.slice(0,m);
   if(vias(ts)>1){const q={},u={};achadas.forEach(l=>q[ch(l)]=(q[ch(l)]||0)+1);return achadas.filter(l=>{const k=ch(l);u[k]=(u[k]||0)+1;return u[k]<=Math.ceil(q[k]/2)})}
   return achadas}
+// valor pago que combina com as horas: no resto da linha ou, se não houver, na linha de baixo ou de cima. Noturna paga mais, conforme o adicional
+function valorPerto(ls,i,dep,esp,not){const ok=v=>not?v>=esp*.99&&v<=esp*1.75:Math.abs(v/esp-1)<.015,nums=t=>(t.match(NUM)||[]).filter(n=>!n.includes(':')).map(valor);
+  const txt=l=>l?l.map(p=>p.t).join(' ').replace(/(\d)\s*([.,])\s+(\d{2})(?!\d)/g,'$1$2$3'):'';
+  for(const t of [dep,txt(ls[i+1]),txt(ls[i-1])]){const v=nums(t).find(ok);if(v!=null)return v}return null}
 // quantas vias do demonstrativo há na folha: repete o salário base ou o desconto do INSS
 function vias(ts){const c={};let m=1;ts.forEach(t=>{const k=/\bINSS\b.*\d,\d{2}/.test(t)||/SALARIO.*\d,\d{2}/.test(t)?t.replace(/\s/g,''):null;if(k)m=Math.max(m,c[k]=(c[k]||0)+1)});return m}
 // "020 Horas Extras 15,00 675,00 901 INSS 14,00 951,62" -> um trecho por lançamento: descrição e os números logo depois dela
 function trechos(s){const ps=s.replace(/(\d)\s*([.,])\s+(\d{2})(?!\d)/g,'$1$2$3').replace(/(\d)\s+%/g,'$1%').split(/\s+/),r=[];let a=null;
   const ehNum=p=>{const m=p.replace(/^R\$|^[-+]|[-+;|]$/g,'').match(NUM);return m&&m[0].length===p.replace(/^R\$|^[-+]|[-+;|]$/g,'').length?m[0]:null};
-  ps.forEach((p,i)=>{const n=ehNum(p);if(n){if(a)a.ns.push(n);return}
+  ps.forEach((p,i)=>{const n=ehNum(p);if(n){if(a){a.ns.push(n);a.i=i}return}
     if(a&&a.ns.length){if(!/[A-Za-z\u00c0-\u00fa]{3}/.test(p)&&(i+1>=ps.length||ehNum(ps[i+1])))return;a=null}
-    if(!a){if(!/[A-Za-z\u00c0-\u00fa]/.test(p))return;a={d:'',ns:[]};r.push(a)}
+    if(!a){if(!/[A-Za-z\u00c0-\u00fa]/.test(p))return;a={d:'',ns:[],i:0};r.push(a)}
     a.d+=(a.d?' ':'')+p});
-  return r.filter(x=>x.ns.length)}
+  r.forEach(x=>x.dep=ps.slice(x.i+1).join(' '));return r.filter(x=>x.ns.length)}
 // a quantidade vem em decimal: 6,17 = 6 horas e 10 minutos. Só é hora:minuto quando vem com dois-pontos
 function horas(r){if(r.includes(':')){const p=r.split(':');return p[0]*60+ +p[1]}return Math.round(valor(r)*60)}
 

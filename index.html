@@ -949,7 +949,8 @@ function boot(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();renderTop()}});
   try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}}
 boot();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){const tinha=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tinha)toast('App atualizado. Feche e abra de novo para usar a versão nova.')})}
 const sc=document.createElement('script');sc.src='jspdf.umd.min.js';sc.onload=()=>{document.querySelectorAll('[data-pdf]').forEach(b=>b.disabled=false)};sc.onerror=()=>{$('status').textContent='Não foi possível carregar o gerador de PDF. Recarregue a página.'};document.head.appendChild(sc);
 }
 </script>
