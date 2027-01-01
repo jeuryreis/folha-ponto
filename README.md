@@ -4,6 +4,7 @@ App de celular para marcar hora extra e gerar a folha de ponto do mês em PDF.
 
 - Abra o endereço do GitHub Pages no Safari do iPhone e use **Compartilhar → Adicionar à Tela de Início**.
 - As marcações ficam guardadas só no aparelho. Faça backup pela aba **Ajustes**.
+- **Holerite:** informe o valor pago no mês e o app mostra a diferença para o valor calculado. O **Resumo do ano** junta os meses.
 - Funciona sem internet depois da primeira abertura.
 
 # Limpeza de Casco (pasta `casco/`)

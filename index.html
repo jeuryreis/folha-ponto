@@ -129,6 +129,24 @@ details[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
 .det li span:last-child{flex:none;font-weight:600}
 .det .hint{margin:0;padding:10px 0;border-top:1px solid var(--line)}
 
+/* holerite e resumo do ano */
+.hol{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:8px 0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:16px;font-weight:600;line-height:1.3;text-align:left;font-variant-numeric:tabular-nums}
+.hol span+span{flex:none;color:var(--link)}
+.hol:active,.an:active{background:var(--soft)}
+.hol span.mais{color:var(--ink)}
+.hol span.falta,.an .falta,#hDif.falta,#aTot .falta{color:var(--warn)}
+.hol span.certo,.an .certo,#hDif.certo,#aTot .certo{color:var(--ok)}
+#hDif{margin:12px 0 0;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;min-height:1.45em}
+.calc{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 0;border-block:1px solid var(--line);font-variant-numeric:tabular-nums}
+.an{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.15fr);gap:10px;align-items:center;width:100%;padding:8px 0;min-height:56px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);font-size:16px;line-height:1.3;text-align:right;font-variant-numeric:tabular-nums}
+.an>:first-child{text-align:left}
+.an small{display:block;font-size:14px;color:var(--mute)}
+.an.cab{min-height:0;border:0;font-size:14px;color:var(--mute)}
+.an.tot{font-weight:700;border-top:2px solid var(--ink)}
+.an.tot small{font-weight:400}
+#aTot{margin:12px 0 0}
+#ano .mhead{margin:0 0 8px}
+
 /* folha: um dia por linha */
 .wk{display:flex;align-items:baseline;justify-content:space-between;gap:2px 12px;flex-wrap:wrap;margin-inline:calc(-1*var(--g));padding:8px var(--g);background:var(--soft);font-size:14px;font-weight:600}
 .wk i{font-style:normal;font-weight:400;color:var(--mute)}
@@ -209,6 +227,7 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
 #cTxt{margin:12px 0 0}
 .dlg .acts{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--bg);border-top:1px solid var(--line);margin:16px calc(-1*var(--g)) 0;padding:12px var(--g) calc(12px + env(safe-area-inset-bottom))}
 .acts .btn{margin:0}
+.dlg .acts.um{grid-template-columns:1fr}
 @media(max-width:640px){
   dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:14px 14px 0 0}
   dialog[open]{animation:sobe .2s ease-out}
@@ -254,7 +273,7 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
     <div><small>Saldo</small><b id="sSa">0:00</b></div>
   </div>
     <div class="val" id="val"></div>
-    <button class="btn ghost" type="button" data-go="1">Ver os dias do mês</button>
+    <div class="row2"><button class="btn ghost" type="button" data-go="1">Dias do mês</button><button class="btn ghost" type="button" id="anoBt">Resumo do ano</button></div>
   </div>
 </section>
 
@@ -372,6 +391,20 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
   <div class="opts" id="opts"></div>
   <textarea id="dJu" maxlength="120" placeholder="Escolha acima ou escreva"></textarea>
   <div class="acts"><button type="button" class="btn ghost" id="dCancel">Cancelar</button><button type="submit" class="btn" id="dSave">Salvar</button></div>
+</form></dialog>
+<dialog id="ano" aria-labelledby="aTit"><div class="dlg">
+  <div class="mhead"><div class="mt"><h2 id="aTit"></h2></div><button class="nav" type="button" data-ano="-1" aria-label="Ano anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav" type="button" data-ano="1" aria-label="Próximo ano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div id="aLista"></div><p id="aTot"></p>
+  <div class="hint">Toque no mês para informar o valor pago. Valores brutos em reais, calculados com o salário e os percentuais que estão hoje nos Ajustes.</div>
+  <div class="acts um"><button type="button" class="btn" id="aFechar">Fechar</button></div>
+</div></dialog>
+<dialog id="hol" aria-labelledby="hTit"><form class="dlg" id="hForm" method="dialog">
+  <h2 id="hTit"></h2>
+  <div class="calc"><span>Calculado pelo app</span><b id="hCalc"></b></div>
+  <label for="hPago">Valor pago no holerite (R$)</label><input id="hPago" inputmode="decimal" autocomplete="off" placeholder="0,00">
+  <p id="hDif" role="status"></p>
+  <div class="hint">Some as linhas do holerite de horas extras, adicional noturno, DSR sobre horas extras e folga trabalhada, antes dos descontos. Se a empresa paga as horas no mês seguinte, use o holerite em que as horas deste mês foram pagas.</div>
+  <div class="acts"><button type="button" class="btn ghost" id="hCancel">Cancelar</button><button type="submit" class="btn">Salvar</button></div>
 </form></dialog>
 <dialog id="conf" aria-labelledby="cTit"><div class="dlg">
   <h2 id="cTit"></h2><p id="cTxt"></p><ul id="cList"></ul>
@@ -531,12 +564,21 @@ function renderTop(){
   renderAvisos();
   $('who').innerHTML=(perfil.nome?'<b>'+esc(perfil.nome)+'</b>':'')+esc([perfil.cargo,perfil.emp].filter(Boolean).join(', '));
 }
+// tudo o que o mês soma: horas, valores por percentual, noturno, DSR e folga trabalhada
+function totalMes(y,mo){const ds=mes(mkey(y,mo)).dias,n=new Date(y,mo+1,0).getDate(),t={sh:0,sc:0,grp:{},nt:0,ntv:0,tv:0,rest:0,n:n,sf:semFolga(y,mo)};
+  for(let d=1;d<=n;d++){const o=ds[d]||{p:[]},he=heOf(y,mo,d,o);t.sh+=he;t.sc+=toMin(o.co)||0;
+    if(new Date(y,mo,d).getDay()===0||isFer(y,mo,d,ds[d]))t.rest++;
+    if(he){const c=calc(y,mo,d,o),g=t.grp[c.pct]||(t.grp[c.pct]={min:0,val:0});g.min+=c.D+c.N;g.val+=c.val-c.vn;t.nt+=c.N;t.ntv+=c.vn;t.tv+=c.val}}
+  t.dsr=t.tv*t.rest/(n-t.rest);t.ftm=sfTot(t.sf)*jornadaMin();t.ftv=t.ftm/60*horaBase()*(1+num(perfil.pDob,100)/100);t.total=t.tv+t.dsr+t.ftv;return t}
+// diferença entre o pago e o calculado; menos de 1 real é arredondamento
+function difPago(pago,total){const d=pago-total;return Math.abs(d)<1?{c:'certo',t:'Confere'}:d<0?{c:'falta',t:'Faltam '+B(-d)}:{c:'',t:B(d)+' a mais'}}
+const pagoMes=k=>{const v=mes(k).pago;return typeof v==='number'&&isFinite(v)?v:null};
 function renderMonth(){
   document.querySelectorAll('.mtitle').forEach(e=>e.textContent=MESES[vm][0].toUpperCase()+MESES[vm].slice(1)+' '+vy);
   {const t=new Date(),eh=t.getFullYear()===vy&&t.getMonth()===vm;document.querySelectorAll('.hoje').forEach(b=>b.hidden=eh)}
   const m=mes(mkey(vy,vm)),n=new Date(vy,vm+1,0).getDate(),hoje=ymd(new Date());
-  let sh=0,sc=0,h='',grp={},nt=0,ntv=0,tv=0;
-  const sf=semFolga(vy,vm),pD=num(perfil.pDob,100),pH=num(perfil.pHe,50);
+  let h='';
+  const {sh,sc,grp,nt,ntv,tv,rest,dsr,sf,ftm,ftv,total}=totalMes(vy,vm),pD=num(perfil.pDob,100),pH=num(perfil.pHe,50);
   const usado=Object.values(m.dias).some(o=>(o.p&&o.p.length)||o.fb||o.a7||o.co||o.ju||o.f!=null);
   for(let d=1;d<=n;d++){
     const dt=new Date(vy,vm,d),wd=dt.getDay(),key=ymd(dt);
@@ -549,8 +591,8 @@ function renderMonth(){
       else if(comecou&&!acabou&&se.falta)pill='<i>'+(se.falta>1?'Faltam ':'Falta ')+fl(se.falta)+'</i>';
       else if(comecou&&!acabou)pill='<i>Folgas em dia</i>';
       h+='<div class="wk"><span>'+(fim===d?'Dia '+d:d+' a '+fim)+' de '+MESES[vm].slice(0,3)+(se.need>1?'<i>, 2 folgas</i>':'')+'</span>'+pill+'</div>'}
-    const o=m.dias[d]||{p:[]},f=isFolga(vy,vm,d,o),fe=isFer(vy,vm,d,o),he=heOf(vy,vm,d,o),co=toMin(o.co)||0;sh+=he;sc+=co;
-    const c=calc(vy,vm,d,o);if(he){const g=grp[c.pct]||(grp[c.pct]={min:0,val:0});g.min+=c.D+c.N;g.val+=c.val-c.vn;nt+=c.N;ntv+=c.vn;tv+=c.val}
+    const o=m.dias[d]||{p:[]},f=isFolga(vy,vm,d,o),fe=isFer(vy,vm,d,o),he=heOf(vy,vm,d,o),co=toMin(o.co)||0;
+    const c=calc(vy,vm,d,o);
     const ps=ef(o),hs=[];for(let i=0;i<ps.length;i+=2)hs.push('<u>'+esc(ps[i])+'–'+(ps[i+1]?esc(ps[i+1]):key<hoje&&key!==ymd(openDay())?' <span class="sem">sem saída</span>':'…')+'</u>');
     const sit=[fe&&'Feriado',f&&'Folga'].filter(Boolean),notas=sit.concat((o.ju||'').split(/\s*·\s*/).filter(x=>x&&!sit.some(s=>s.toLowerCase()===x.trim().toLowerCase()))).join(', ');
     const meio=hs.length?hs.join(', ')+(notas?'<small>'+esc(notas)+'</small>':''):esc(notas||(key>hoje?'':'Sem marcação'));
@@ -563,16 +605,16 @@ function renderMonth(){
   if(!hb){v.innerHTML='<small>Valor das horas extras</small><div>Informe o salário bruto para calcular o valor.</div>'+(sf.length?'<div class="nota">'+sfTxt(sfTot(sf))+' neste mês, pagas a '+pD+'%.</div>':'')+'<button class="btn" id="goSal">Informar salário</button>';
     $('goSal').onclick=()=>irDados('fSal');return}
   const rows=Object.keys(grp).sort((a,b)=>a-b).map(k=>'<li><span>Horas extras a '+k+'%<small>'+fmt(grp[k].min)+'</small></span><span>'+B(grp[k].val)+'</span></li>').join('');
-  let rest=0;for(let d=1;d<=n;d++){if(new Date(vy,vm,d).getDay()===0||isFer(vy,vm,d,m.dias[d]))rest++}
-  const dsr=tv*rest/(n-rest);
-  const ftm=sfTot(sf)*jornadaMin(),ftv=ftm/60*hb*(1+pD/100);
-  v.innerHTML='<div class="vhead"><small>Valor bruto das horas extras</small><button type="button" class="eye" id="eye" aria-pressed="'+ocultar+'" aria-label="'+(ocultar?'Mostrar valores':'Esconder valores')+'">'+(ocultar?OLHO_X:OLHO)+'</button></div><div class="big'+(ocultar?' off':'')+'">'+B(tv+dsr+ftv)+'</div><div class="nota">Inclui DSR'+(sf.length?' e folga trabalhada':'')+'. Antes de INSS e IR.</div>'+
+  const pago=pagoMes(mkey(vy,vm)),dif=pago==null?null:difPago(pago,total);
+  v.innerHTML='<div class="vhead"><small>Valor bruto das horas extras</small><button type="button" class="eye" id="eye" aria-pressed="'+ocultar+'" aria-label="'+(ocultar?'Mostrar valores':'Esconder valores')+'">'+(ocultar?OLHO_X:OLHO)+'</button></div><div class="big'+(ocultar?' off':'')+'">'+B(total)+'</div><div class="nota">Inclui DSR'+(sf.length?' e folga trabalhada':'')+'. Antes de INSS e IR.</div>'+
     '<details class="det"'+(valAberto?' open':'')+'><summary>Ver cálculo</summary><ul>'+(rows||(sf.length?'':'<li><span>Nenhuma hora extra ainda</span><span></span></li>'))+
     (sf.length?'<li><span>Folga trabalhada a '+pD+'%<small>'+sfTot(sf)+(sfTot(sf)>1?' dias, ':' dia, ')+fmt(ftm)+'</small></span><span>'+B(ftv)+'</span></li>':'')+
     (nt?'<li><span>Adicional noturno de '+num(perfil.pNoturno,20)+'%<small>'+fmt(nt)+'</small></span><span>'+B(ntv)+'</span></li>':'')+
     (tv?'<li><span>Reflexo no DSR<small>'+rest+' domingos e feriados ÷ '+(n-rest)+' dias úteis</small></span><span>'+B(dsr)+'</span></li>':'')+
     '<li><span>Valor da hora normal<small>Salário ÷ '+(num(perfil.divisor,220)||220)+'</small></span><span>'+B(hb)+'</span></li></ul>'+
-    (sc?'<div class="hint">Horas compensadas com folga não entram no valor.</div>':'')+'</details>';
+    (sc?'<div class="hint">Horas compensadas com folga não entram no valor.</div>':'')+'</details>'+
+    '<button type="button" class="hol" id="holBt">'+(dif?'<span>Pago no holerite<small>'+B(pago)+'</small></span><span class="'+(dif.c||'mais')+'">'+dif.t+'</span>':'<span>Conferir com o holerite</span><span>Informar</span>')+'</button>';
+  $('holBt').onclick=()=>abrirHol(vy,vm);
   $('eye').onclick=()=>{ocultar=!ocultar;lsSet('ocultar',ocultar);renderMonth();$('eye').focus()};
   v.querySelector('.det').ontoggle=e=>{valAberto=e.target.open};
 }
@@ -622,6 +664,33 @@ addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
 $('form').onsubmit=e=>{e.preventDefault();
   Object.assign(perfil,{nome:$('fNome').value.trim(),cpf:$('fCpf').value.trim(),ctps:$('fCtps').value.trim(),cargo:$('fCargo').value.trim(),emp:$('fEmp').value.trim(),cnpj:$('fCnpj').value.trim(),folga:+$('fFolga').value,jornada:toMin($('fJor').value)>0?fmt(toMin($('fJor').value)):'8:00',salario:$('fSal').value.trim(),divisor:num($('fDiv').value,220)||220,pHe:num($('pHe').value,50),pSab:num($('pSab').value,50),pDob:num($('pDob').value,100),pNoturno:num($('pNot').value,20)});
   savePerfil();renderAll();renderForm();$('dados').open=false;toast('Dados salvos')};
+
+// holerite: valor pago guardado no mês (entra no backup junto)
+const mostrar=d=>{try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0};
+const valorOk=s=>/^(R\$)?\s*\d[\d.,]*$/.test(s),real=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+let hk=null,hTotal=0;
+function abrirHol(y,m){hk=mkey(y,m);hTotal=totalMes(y,m).total;const v=pagoMes(hk);
+  $('hTit').textContent='Holerite de '+MESES[m]+' de '+y;$('hCalc').textContent=B(hTotal);$('hPago').value=v==null?'':real(v);difHol();mostrar($('hol'));
+  if(v==null)$('hPago').focus();else if(document.activeElement)document.activeElement.blur()}
+function difHol(){const s=$('hPago').value.trim(),e=$('hDif'),d=s&&valorOk(s)?difPago(money(s),hTotal):null;e.textContent=d?d.t:'';e.className=d?d.c:''}
+$('hPago').oninput=difHol;$('hCancel').onclick=()=>$('hol').close();
+$('hForm').onsubmit=e=>{e.preventDefault();const s=$('hPago').value.trim(),m=mes(hk);
+  if(s&&!valorOk(s)){toast('Use um valor como 1.250,00');return}
+  if(s)m.pago=money(s);else delete m.pago;
+  saveMes(hk);$('hol').close();renderMonth();if($('ano').open)renderAno();toast(s?'Valor do holerite salvo':'Valor do holerite apagado')};
+// resumo do ano
+let ay=vy;
+function renderAno(){$('aTit').textContent='Resumo de '+ay;const hj=new Date(),ks=chavesMeses(),hb=horaBase(),V=v=>ocultar?'••••':real(v);
+  let h='',sh=0,tot=0,pg=0,np=0,dif=0;
+  for(let m=0;m<12;m++){const k=mkey(ay,m),pago=ks.includes(k)?pagoMes(k):null;if(!ks.includes(k)||(pago==null&&!Object.values(mes(k).dias).some(marcado)))continue;
+    const t=totalMes(ay,m),atual=ay===hj.getFullYear()&&m===hj.getMonth(),d=pago!=null&&hb?difPago(pago,t.total):null;sh+=t.sh;tot+=t.total;if(pago!=null){pg+=pago;np++;dif+=pago-t.total}
+    h+='<button type="button" class="an" data-m="'+m+'"><span>'+MESES[m][0].toUpperCase()+MESES[m].slice(1)+'<small>'+fmt(t.sh)+(atual?' até hoje':'')+'</small></span><span>'+(hb?V(t.total):'–')+'</span><span>'+(pago!=null?V(pago)+(d?'<small class="'+d.c+'">'+(d.c==='certo'?d.t:d.c?'Faltam '+V(t.total-pago):V(pago-t.total)+' a mais')+'</small>':''):'<small>Informar</small>')+'</span></button>'}
+  $('aLista').innerHTML=h?'<div class="an cab"><span>Mês</span><span>Calculado</span><span>Pago</span></div>'+h+'<div class="an tot"><span>Total<small>'+fmt(sh)+'</small></span><span>'+(hb?V(tot):'–')+'</span><span>'+(np?V(pg):'–')+'</span></div>':'<p>Nenhuma marcação em '+ay+'.</p>';
+  const s=difPago(dif,0);$('aTot').innerHTML=np&&hb?(np>1?'Nos '+np+' meses com holerite: ':'No mês com holerite: ')+'<b class="'+s.c+'">'+(s.c==='certo'?'confere':s.c?'faltam '+B(-dif):s.t)+'</b>':''}
+$('anoBt').onclick=()=>{ay=vy;renderAno();mostrar($('ano'));if(document.activeElement)document.activeElement.blur()};
+$('aFechar').onclick=()=>$('ano').close();
+document.querySelectorAll('[data-ano]').forEach(b=>b.onclick=()=>{ay+=+b.dataset.ano;renderAno();$('ano').scrollTop=0});
+$('aLista').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;if(!horaBase()){$('ano').close();irDados('fSal');return}abrirHol(ay,+b.dataset.m)};
 
 // editor do dia
 let cur=null,curFb=0,curA7=null;
@@ -724,8 +793,10 @@ function compararBackup(all){const ks=Object.keys(all.meses).sort(),nm=k=>MESES[
   const it=[];
   if(some.length)it.push((some.length>1?some.length+' dias marcados neste celular não estão no arquivo e serão apagados: ':'1 dia marcado neste celular não está no arquivo e será apagado: ')+some.slice(0,6).join(', ')+(some.length>6?' e mais '+(some.length-6):'')+'.');
   if(muda)it.push(muda>1?muda+' dias têm marcação diferente e ficarão como no arquivo.':'1 dia tem marcação diferente e ficará como no arquivo.');
+  const ph=ks.filter(k=>pagoMes(k)!=null&&pagoMes(k)!==all.meses[k].pago).length;
+  if(ph)it.push(ph>1?'O valor do holerite de '+ph+' meses ficará como no arquivo.':'O valor do holerite de 1 mês ficará como no arquivo.');
   if(all.perfil)it.push('Seus dados e regras ficarão como no arquivo.');
-  const cm=ks.filter(k=>Object.values(all.meses[k].dias).some(marcado));
+  const cm=ks.filter(k=>all.meses[k].pago!=null||Object.values(all.meses[k].dias).some(marcado));
   return {txt:!cm.length?'O arquivo não tem nenhuma marcação.':cm.length>1?'O arquivo tem '+cm.length+' meses, de '+nm(cm[0])+' a '+nm(cm[cm.length-1])+'.':'O arquivo tem '+nm(cm[0])+'.',itens:it}}
 $('bkLoad').onchange=e=>{const f=e.target.files[0];if(!f)return;lerTexto(f).then(t=>{const all=JSON.parse(t);if(!all||!all.meses)throw 0;
   Object.keys(all.meses).forEach(k=>{const m=all.meses[k];if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)||!m||typeof m!=='object')throw 0;if(!m.dias)m.dias={}});
