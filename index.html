@@ -138,6 +138,14 @@ details[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
 .hol span.certo,.an .certo,#hDif.certo,#aTot .certo{color:var(--ok)}
 #hDif{margin:0;font-size:24px;font-weight:700;line-height:1.2}
 #hVal{margin:4px 0 0}
+#hSoma{list-style:none;margin:12px 0 0;padding:0;font-variant-numeric:tabular-nums}
+#hSoma li,.liq{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+#hSoma small{display:block;font-size:14px;color:var(--mute)}
+#hSoma li span:last-child,.liq b{flex:none;font-weight:600}
+#hSoma li.t{border-top:2px solid var(--ink);font-weight:700}
+#hSoma+#hVal{padding-top:8px;border-top:1px solid var(--line)}
+.liq{margin-top:10px;padding-bottom:0;font-variant-numeric:tabular-nums}
+#hTab{margin-top:20px}
 #hVal .falta{color:var(--warn)}
 #hol .dhead{margin-bottom:16px}
 #hol p{margin:0}
@@ -406,7 +414,7 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
 <dialog id="ano" aria-labelledby="aTit"><div class="dlg">
   <div class="mhead"><div class="mt"><h2 id="aTit"></h2></div><button class="nav" type="button" data-ano="-1" aria-label="Ano anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="nav" type="button" data-ano="1" aria-label="Próximo ano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div id="aLista"></div><p id="aTot"></p>
-  <div class="hint">Toque no mês para conferir o demonstrativo. Valores brutos em reais. O mês com demonstrativo usa o salário dele; os outros usam o salário dos Ajustes.</div>
+  <div class="hint">Toque no mês para conferir o demonstrativo. Horas e valores já sem as compensadas, antes de INSS e IR. O mês com demonstrativo usa o salário dele; os outros usam o salário dos Ajustes.</div>
   <div class="acts um"><button type="button" class="btn" id="aFechar">Fechar</button></div>
 </div></dialog>
 <dialog id="hol" aria-labelledby="hTit"><form class="dlg" id="hForm" method="dialog">
@@ -419,7 +427,7 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
   </div>
   <div id="hLendo" role="status" hidden><p id="hPasso"></p><div class="barra"><i id="hBarra"></i></div></div>
   <div id="hRes" hidden>
-    <p id="hDif" role="status"></p><p id="hVal"></p>
+    <p id="hDif" role="status"></p><ul id="hSoma"></ul><p id="hVal"></p>
     <div id="hTab"></div>
     <p class="hint" id="hObs"></p>
     <details class="det" id="hDet"><summary>Conferir o que foi lido</summary>
@@ -634,14 +642,14 @@ function renderMonth(){
   if(!hb){v.innerHTML='<small>Valor das horas extras</small><div>Informe o salário bruto para calcular o valor.</div>'+(sf.length?'<div class="nota">'+sfTxt(sfTot(sf))+' neste mês, pagas a '+pD+'%.</div>':'')+'<button class="btn" id="goSal">Informar salário</button>';
     $('goSal').onclick=()=>irDados('fSal');return}
   const rows=Object.keys(grp).sort((a,b)=>a-b).map(k=>'<li><span>Horas extras a '+k+'%<small>'+fmt(grp[k].min)+'</small></span><span>'+B(grp[k].val)+'</span></li>').join('');
-  const pago=pagoMes(mkey(vy,vm)),dif=pago==null?null:difPago(pago,total);
-  v.innerHTML='<div class="vhead"><small>Valor bruto das horas extras</small><button type="button" class="eye" id="eye" aria-pressed="'+ocultar+'" aria-label="'+(ocultar?'Mostrar valores':'Esconder valores')+'">'+(ocultar?OLHO_X:OLHO)+'</button></div><div class="big'+(ocultar?' off':'')+'">'+B(total)+'</div><div class="nota">Inclui DSR'+(sf.length?' e folga trabalhada':'')+'. Antes de INSS e IR.</div>'+
+  const pago=pagoMes(mkey(vy,vm)),liq=sc?comparar(vy,vm,(m.dem&&m.dem.linhas)||[]).total:total,dif=pago==null?null:difPago(pago,liq);
+  v.innerHTML='<div class="vhead"><small>Valor bruto das horas extras</small><button type="button" class="eye" id="eye" aria-pressed="'+ocultar+'" aria-label="'+(ocultar?'Mostrar valores':'Esconder valores')+'">'+(ocultar?OLHO_X:OLHO)+'</button></div><div class="big'+(ocultar?' off':'')+'">'+B(total)+'</div><div class="nota">Inclui DSR'+(sf.length?' e folga trabalhada':'')+'. Antes de INSS e IR.</div>'+(sc?'<div class="liq"><span>Líquido, sem '+fmt(sc)+' compensadas</span><b>'+B(liq)+'</b></div>':'')+
     '<details class="det"'+(valAberto?' open':'')+'><summary>Ver cálculo</summary><ul>'+(rows||(sf.length?'':'<li><span>Nenhuma hora extra ainda</span><span></span></li>'))+
     (sf.length?'<li><span>Folga trabalhada a '+pD+'%<small>'+sfTot(sf)+(sfTot(sf)>1?' dias, ':' dia, ')+fmt(ftm)+'</small></span><span>'+B(ftv)+'</span></li>':'')+
     (nt?'<li><span>Adicional noturno de '+num(perfil.pNoturno,20)+'%<small>'+fmt(nt)+'</small></span><span>'+B(ntv)+'</span></li>':'')+
     (tv?'<li><span>Reflexo no DSR<small>'+rest+' domingos e feriados ÷ '+(n-rest)+' dias úteis</small></span><span>'+B(dsr)+'</span></li>':'')+
     '<li><span>Valor da hora normal<small>Salário ÷ '+(num(perfil.divisor,220)||220)+((m.dem&&m.dem.sal)?', salário do demonstrativo':'')+'</small></span><span>'+B(hb)+'</span></li></ul>'+
-    (sc?'<div class="hint">Horas compensadas com folga não entram no valor.</div>':'')+'</details>'+
+    (sc?'<div class="hint">No valor líquido, as horas compensadas são descontadas primeiro das horas de menor percentual ou, se houver demonstrativo, como a empresa descontou.</div>':'')+'</details>'+
     '<button type="button" class="hol" id="holBt">'+linhaDem(vy,vm,pago,dif)+'</button>';
   $('holBt').onclick=()=>abrirHol(vy,vm);
   $('eye').onclick=()=>{ocultar=!ocultar;lsSet('ocultar',ocultar);renderMonth();$('eye').focus()};
@@ -697,26 +705,37 @@ $('form').onsubmit=e=>{e.preventDefault();
 // demonstrativo de pagamento: o que foi lido fica no mês (dem) e a soma em reais também (pago); entram no backup
 const mostrar=d=>{try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0};
 const real=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const nomeTipo=t=>t==='not'?'Noturno':t==='dsr'?'DSR':'Horas a '+t.slice(2)+'%';
-const somaPaga=ls=>ls.reduce((a,l)=>a+(l.t!=='x'&&l.v?l.v:0),0);
-// compara tipo por tipo. a = app, d = demonstrativo (min em minutos, val em reais)
-function comparar(y,m,ls){const t=totalMes(y,m),T={},de=k=>T[k]||(T[k]={k:k,a:{min:0,val:0},d:{min:null,val:0,n:0}});
+const nomeTipo=t=>t==='comp'?'Compensadas':t==='not'?'Noturno':t==='dsr'?'DSR':'Horas a '+t.slice(2)+'%';
+const somaPaga=ls=>ls.reduce((a,l)=>a+(l.t!=='x'&&l.v?(l.t==='comp'?-l.v:l.v):0),0);
+// compara tipo por tipo. a = app, d = demonstrativo (min em minutos, val em reais).
+// A empresa paga o líquido: as horas compensadas na folha saem das horas extras antes de comparar.
+// Se o demonstrativo traz uma linha de horas compensadas, o desconto é comparado nela
+function comparar(y,m,ls){const t=totalMes(y,m),T={},de=k=>T[k]||(T[k]={k:k,a:{min:0,val:0},d:{min:null,val:0,n:0},corte:0}),eHe=x=>/^he/.test(x.k);
   Object.keys(t.grp).forEach(p=>{const g=t.grp[p],x=de('he'+p);x.a.min+=g.min;x.a.val+=g.val;x.red=g.n*(60/52.5-1)});
   if(t.ftm){const x=de('he'+num(perfil.pDob,100));x.a.min+=t.ftm;x.a.val+=t.ftv;x.ft=sfTot(t.sf)}
   if(t.nt){const x=de('not');x.a.min=t.nt;x.a.val=t.ntv;x.red=t.nt*(60/52.5-1)}
   if(t.dsr)de('dsr').a.val=t.dsr;
   ls.forEach(l=>{if(l.t==='x')return;const x=de(l.t);x.d.n++;if(l.min!=null)x.d.min=(x.d.min||0)+l.min;x.d.val+=l.v||0});
-  const r=Object.values(T);let a=0,d=0,sem=false;
-  // hora noturna de 52min30: só quando é ela que faz a conta fechar em algum tipo
-  const reduz=r.some(x=>x.d.min!=null&&x.red&&Math.abs(x.a.min+x.red-x.d.min)<=2&&Math.abs(x.a.min-x.d.min)>2);
-  r.forEach(x=>{if(reduz&&x.red&&x.d.min!=null){x.a.min+=x.red;x.reduz=true}
-    x.a.min=Math.round(x.a.min);x.dif=x.k==='dsr'?null:(x.d.min||0)-x.a.min;if(x.d.n&&x.d.min==null&&x.k!=='dsr')x.dif=null;if(x.dif!=null&&Math.abs(x.dif)<=2)x.dif=0;
-    if(/^he/.test(x.k)){a+=x.a.min;if(x.d.n&&x.d.min==null)sem=true;d+=x.d.min||0}});
-  const ord=k=>k==='not'?1e3:k==='dsr'?1e4:+k.slice(2);r.sort((p,q)=>ord(p.k)-ord(q.k));
-  return {r:r,a:a,d:d,dif:sem?null:Math.abs(d-a)<=2?0:d-a,pago:somaPaga(ls),total:t.total}}
+  const dc=T.comp,ord=k=>k==='not'?1e3:k==='comp'?5e3:k==='dsr'?1e4:+k.slice(2);delete T.comp;
+  let r=Object.values(T).sort((p,q)=>ord(p.k)-ord(q.k));const hes=r.filter(eHe),soma=f=>hes.reduce((s,x)=>s+f(x),0),sem=hes.some(x=>x.d.n&&x.d.min==null)||(dc&&dc.d.min==null);
+  // hora noturna de 52min30: só quando é ela que faz a conta fechar
+  const fecha=(a,red,d)=>Math.abs(a+red-d)<=2&&Math.abs(a-d)>2,dBruto=soma(x=>x.d.min||0)-(dc?dc.d.min||0:0);
+  const reduz=r.some(x=>x.d.min!=null&&x.red&&(x.k==='not'||!t.sc)&&fecha(x.a.min,x.red,x.d.min))||(dBruto>0&&fecha(soma(x=>x.a.min)-t.sc,soma(x=>x.red||0),dBruto));
+  r.forEach(x=>{if(reduz&&x.red&&x.d.min!=null){x.a.min+=x.red;x.reduz=true}x.a.min=Math.round(x.a.min)});
+  const a=soma(x=>x.a.min);
+  // de onde saem as compensadas: primeiro de onde o demonstrativo mostra menos horas; o resto, do menor percentual
+  let resto=t.sc;const tira=(x,n)=>{n=Math.min(resto,Math.max(0,n),x.a.min-x.corte);x.corte+=n;resto-=n};
+  if(!dc&&!sem&&hes.some(x=>x.d.min))hes.forEach(x=>tira(x,x.a.min-(x.d.min||0)));
+  hes.forEach(x=>tira(x,x.a.min));
+  let cv=0;hes.forEach(x=>{const v=x.a.min?x.a.val*x.corte/x.a.min:0;cv+=v;if(!dc){x.a.min-=x.corte;x.a.val-=v}});
+  const cd=cv*t.rest/(t.n-t.rest);r.forEach(x=>{if(x.k==='dsr')x.a.val=Math.max(0,x.a.val-cd)});
+  if(dc){dc.a={min:t.sc-resto,val:cv};r=r.concat(dc).sort((p,q)=>ord(p.k)-ord(q.k))}
+  r.forEach(x=>{x.dif=x.k==='dsr'||(x.d.n&&x.d.min==null)?null:(x.d.min||0)-x.a.min;if(x.dif!=null&&Math.abs(x.dif)<=2)x.dif=0});
+  const liq=a-(t.sc-resto),d=dBruto;
+  return {r:r,bruto:a,comp:t.sc,sobra:resto,a:liq,d:d,dif:sem?null:Math.abs(d-liq)<=2?0:d-liq,pago:somaPaga(ls),total:Math.max(0,t.total-cv-cd),naLinha:!!dc}}
 const difHoras=n=>n==null?{c:'',t:'Horas não lidas'}:n===0?{c:'certo',t:'Horas corretas'}:n<0?{c:'falta',t:(n>-120&&n<=-60?'Falta ':'Faltam ')+fmt(-n)}:{c:'mais',t:fmt(n)+' a mais'};
 function linhaDem(y,m,pago,dif){const dm=mes(mkey(y,m)).dem;
-  if(dm){const c=comparar(y,m,dm.linhas),h=difHoras(c.dif);return '<span>Demonstrativo<small>'+fmt(c.d)+' de hora extra, '+B(c.pago)+'</small></span><span class="'+(h.c||'mais')+'">'+h.t+'</span>'}
+  if(dm){const c=comparar(y,m,dm.linhas),h=difHoras(c.dif);return '<span>Demonstrativo<small>'+fmt(c.d)+' pagas, '+B(c.pago)+'</small></span><span class="'+(h.c||'mais')+'">'+h.t+'</span>'}
   if(dif)return '<span>Pago no demonstrativo<small>'+B(pago)+'</small></span><span class="'+(dif.c||'mais')+'">'+dif.t+'</span>';
   return '<span>Conferir demonstrativo</span><span>Enviar</span>'}
 let hTarefa=0;
@@ -727,19 +746,26 @@ function abrirHol(y,m){const k=mkey(y,m),dm=mes(k).dem;hTarefa++;$('hErro').hidd
   if(dm){montarLinhas();mostrarRes();etapa('res')}else etapa('pede');mostrar($('hol'));if(document.activeElement)document.activeElement.blur()}
 function mostrarRes(){const c=comparar(rasc.y,rasc.m,rasc.linhas),h=difHoras(c.dif),hb=horaBase(rasc.k),e=$('hDif');
   e.textContent=c.dif==null?'Não foi possível ler a quantidade de horas':c.dif===0?'Horas corretas':c.dif<0?h.t+' de hora extra':h.t+' no demonstrativo';e.className=h.c;
-  const v=$('hVal');v.textContent=c.dif==null?'Toque em "Conferir o que foi lido" e preencha as horas.':c.dif===0?'O demonstrativo tem '+fmt(c.d)+' de hora extra, igual às suas marcações.':'Suas marcações somam '+fmt(c.a)+' e o demonstrativo tem '+fmt(c.d)+'.';
-  if(hb&&c.pago){const d=difPago(c.pago,c.total),s=document.createElement('span');s.className=d.c==='falta'?'falta':'';s.textContent=d.c==='certo'?'O valor confere.':d.c?d.t+' no valor.':d.t+' no valor.';v.append(' ',s)}
+  const dias=diasComp(rasc.y,rasc.m),li=(a,b,s,c)=>'<li'+(c?' class="'+c+'"':'')+'><span>'+a+(s?'<small>'+s+'</small>':'')+'</span><span>'+b+'</span></li>';
+  $('hSoma').innerHTML=li('Horas extras feitas',fmt(c.bruto))+li('Compensadas na folha',c.comp?'−'+fmt(c.comp):'0:00',dias)+li('Líquido a receber',fmt(c.a),'','t')+li('Pago no demonstrativo',c.dif==null?'–':fmt(c.d));
+  const v=$('hVal');v.textContent=c.dif==null?'Toque em "Conferir o que foi lido" e preencha as horas.':c.comp&&c.dif>0&&Math.abs(c.dif-(c.comp-c.sobra))<=2?'A diferença é igual às horas compensadas: parece que a empresa não descontou.':c.comp&&c.dif<0&&Math.abs(c.dif+(c.comp-c.sobra))<=2?'A diferença é igual às horas compensadas: veja se a empresa descontou duas vezes.':'';
+  if(hb&&c.pago){const d=difPago(c.pago,c.total),s=document.createElement('span');s.className=d.c==='falta'?'falta':'';s.textContent=d.c==='certo'?'O valor confere.':d.t+' no valor.';v.append(v.textContent?' ':'',s)}
+  v.hidden=!v.textContent;
   const V=x=>hb?(ocultar?'••••':real(x)):'';
-  $('hTab').innerHTML='<div class="an cab"><span></span><span>Suas marcações</span><span>Demonstrativo</span></div>'+c.r.map(x=>{const s=x.k==='dsr'?'':x.dif==null?'Sem horas':x.dif===0?'Confere':x.dif<0?'Faltam '+fmt(-x.dif):fmt(x.dif)+' a mais';
-    return '<div class="an"><span>'+nomeTipo(x.k)+(s?'<small class="'+(x.dif===0?'certo':x.dif<0?'falta':'')+'">'+s+'</small>':'')+'</span><span>'+(x.k==='dsr'?V(x.a.val)||'–':fmt(x.a.min)+'<small>'+V(x.a.val)+'</small>')+'</span><span>'+(!x.d.n?'–':x.k==='dsr'?(ocultar?'••••':real(x.d.val)):(x.d.min==null?'–':fmt(x.d.min))+'<small>'+(ocultar?'••••':real(x.d.val))+'</small>')+'</span></div>'}).join('');
+  $('hTab').innerHTML='<div class="an cab"><span></span><span>Sua folha</span><span>Demonstrativo</span></div>'+c.r.map(x=>{const s=x.k==='dsr'?'':x.dif==null?'Sem horas':x.dif===0?'Confere':x.dif<0?'Faltam '+fmt(-x.dif):fmt(x.dif)+' a mais';
+    return '<div class="an"><span>'+nomeTipo(x.k)+(s?'<small class="'+(x.dif===0?'certo':x.dif<0?'falta':'')+'">'+s+'</small>':'')+(x.corte&&!c.naLinha?'<small>−'+fmt(x.corte)+' comp.</small>':'')+'</span><span>'+(x.k==='dsr'?V(x.a.val)||'–':fmt(x.a.min)+'<small>'+V(x.a.val)+'</small>')+'</span><span>'+(!x.d.n?'–':x.k==='dsr'?(ocultar?'••••':real(x.d.val)):(x.d.min==null?'–':fmt(x.d.min))+'<small>'+(ocultar?'••••':real(x.d.val))+'</small>')+'</span></div>'}).join('')+(hb?'<div class="an tot"><span>Total líquido</span><span>'+V(c.total)+'</span><span>'+(ocultar?'••••':real(c.pago))+'</span></div>':'');
   const o=[],ft=c.r.find(x=>x.ft),ps=money(perfil.salario),pp=c.r.filter(x=>/^he/.test(x.k)&&x.d.n&&![perfil.pHe,perfil.pSab,perfil.pDob].some(p=>num(p,0)===+x.k.slice(2)));
+  const caro=c.naLinha?[]:c.r.filter(x=>x.corte&&/^he/.test(x.k)),barato=c.r.find(x=>/^he/.test(x.k)&&x.a.min>0);
+  if(caro.length&&barato&&+caro[caro.length-1].k.slice(2)>+barato.k.slice(2))o.push('A empresa descontou '+fmt(caro[caro.length-1].corte)+' compensadas das horas a '+caro[caro.length-1].k.slice(2)+'%, que valem mais. Veja com ela se é isso mesmo.');
+  if(c.sobra)o.push('Você compensou '+fmt(c.sobra)+' a mais do que as horas extras deste mês. Essa parte pode ser de horas de outro mês.');
   if(rasc.comp&&rasc.comp!==rasc.k)o.push('Este demonstrativo é de '+MESES[+rasc.comp.slice(5)-1]+' de '+rasc.comp.slice(0,4)+'.');
   if(ft)o.push('Nas suas horas a '+num(perfil.pDob,100)+'% entram '+sfTxt(ft.ft)+' ('+fmt(ft.ft*jornadaMin())+').');
   if(c.r.some(x=>x.reduz))o.push('A empresa usa a hora noturna de 52min30, e as suas horas foram contadas do mesmo jeito.');
   if(rasc.sal&&Math.abs(rasc.sal-ps)>=.01)o.push('O salário base lido é '+B(rasc.sal)+(ps?' e o dos Ajustes é '+B(ps):'')+'. Neste mês vale o do demonstrativo.');
   if(pp.length)o.push('O demonstrativo paga '+pp.map(x=>x.k.slice(2)+'%').join(' e ')+', e esse percentual não está nos Ajustes.');
   $('hObs').textContent=o.join(' ');$('hObs').hidden=!o.length}
-function tiposDem(){const p=new Set([num(perfil.pHe,50),num(perfil.pSab,50),num(perfil.pDob,100)]);rasc.linhas.forEach(l=>{if(/^he/.test(l.t))p.add(+l.t.slice(2))});return [...p].sort((a,b)=>a-b).map(x=>'he'+x).concat('not','dsr','x')}
+function diasComp(y,m){const ds=mes(mkey(y,m)).dias,l=Object.keys(ds).map(Number).sort((a,b)=>a-b).filter(d=>toMin(ds[d].co)>0).map(d=>'dia '+d+' ('+fmt(toMin(ds[d].co))+')');return l.length?l.join(', ').replace(/^d/,'D'):''}
+function tiposDem(){const p=new Set([num(perfil.pHe,50),num(perfil.pSab,50),num(perfil.pDob,100)]);rasc.linhas.forEach(l=>{if(/^he/.test(l.t))p.add(+l.t.slice(2))});return [...p].sort((a,b)=>a-b).map(x=>'he'+x).concat('not','dsr','comp','x')}
 function montarLinhas(){$('hSal').value=rasc.sal?real(rasc.sal):'';const box=$('hLinhas');box.textContent='';
   rasc.linhas.forEach((l,i)=>{const e=document.createElement('div');e.className='lin';
     e.innerHTML='<b></b><div class="c3"><select aria-label="Tipo">'+tiposDem().map(t=>'<option value="'+t+'">'+(t==='x'?'Não contar':nomeTipo(t))+'</option>').join('')+'</select><input aria-label="Horas" placeholder="Horas" autocomplete="off"><input aria-label="Valor" placeholder="Valor" inputmode="decimal" autocomplete="off"></div>';
@@ -771,7 +797,7 @@ let ay=vy;
 function renderAno(){$('aTit').textContent='Resumo de '+ay;const hj=new Date(),ks=chavesMeses(),V=v=>ocultar?'••••':real(v);
   let h='',sh=0,tot=0,pg=0,np=0,dif=0,semSal=false;
   for(let m=0;m<12;m++){const k=mkey(ay,m),pago=ks.includes(k)?pagoMes(k):null;if(!ks.includes(k)||(pago==null&&!Object.values(mes(k).dias).some(marcado)))continue;
-    const hb=horaBase(k);if(!hb)semSal=true;const t=totalMes(ay,m),atual=ay===hj.getFullYear()&&m===hj.getMonth(),d=pago!=null&&hb?difPago(pago,t.total):null;sh+=t.sh;tot+=t.total;if(pago!=null){pg+=pago;np++;dif+=pago-t.total}
+    const hb=horaBase(k);if(!hb)semSal=true;const t=totalMes(ay,m);if(t.sc){t.total=comparar(ay,m,(mes(k).dem&&mes(k).dem.linhas)||[]).total;t.sh-=t.sc}const atual=ay===hj.getFullYear()&&m===hj.getMonth(),d=pago!=null&&hb?difPago(pago,t.total):null;sh+=t.sh;tot+=t.total;if(pago!=null){pg+=pago;np++;dif+=pago-t.total}
     h+='<button type="button" class="an" data-m="'+m+'"><span>'+MESES[m][0].toUpperCase()+MESES[m].slice(1)+'<small>'+fmt(t.sh)+(atual?' até hoje':'')+'</small></span><span>'+(hb?V(t.total):'–')+'</span><span>'+(pago!=null?V(pago)+(d?'<small class="'+d.c+'">'+(d.c==='certo'?d.t:d.c?'Faltam '+V(t.total-pago):V(pago-t.total)+' a mais')+'</small>':''):'<small>Enviar</small>')+'</span></button>'}
   $('aLista').innerHTML=h?'<div class="an cab"><span>Mês</span><span>Calculado</span><span>Pago</span></div>'+h+'<div class="an tot"><span>Total<small>'+fmt(sh)+'</small></span><span>'+(semSal?'–':V(tot))+'</span><span>'+(np?V(pg):'–')+'</span></div>':'<p>Nenhuma marcação em '+ay+'.</p>';
   const s=difPago(dif,0);$('aTot').innerHTML=np&&!semSal?(np>1?'Nos '+np+' meses com demonstrativo: ':'No mês com demonstrativo: ')+'<b class="'+s.c+'">'+(s.c==='certo'?'confere':s.c?'faltam '+B(-dif):s.t)+'</b>':''}

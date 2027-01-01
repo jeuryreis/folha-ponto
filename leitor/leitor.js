@@ -1,6 +1,6 @@
 // Lê o demonstrativo de pagamento (PDF, foto ou print) no próprio aparelho. Nada é enviado para fora.
 // ler(arquivo, cfg, progresso) -> {linhas:[{d,t,min,v}], sal, comp}
-//   t: 'he50', 'he100'... (hora extra pelo percentual), 'not' (adicional noturno), 'dsr'
+//   t: 'he50', 'he100'... (hora extra pelo percentual), 'not' (adicional noturno), 'dsr', 'comp' (horas compensadas, desconta)
 window.Leitor=(()=>{
 const LIB=new URL('lib/',document.currentScript.src).href;
 const MES=['JANEIRO','FEVEREIRO','MARCO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
@@ -49,10 +49,10 @@ function linhasDe(ls,ts,hb,cfg){const linhas=[],visto={};
     const desc=semPct.slice(0,semPct.indexOf(ns[0])).replace(/^\W*\d{1,5}\s+/,'');
     const folga=/(FOLGA|DOMINGO|FERIADO|REPOUSO)S?\s*(\/\s*\w+\s*)?(TRAB|LABOR)/.test(desc),dsr=!folga&&/\bD\.?\s?S\.?\s?R\b|\bR\.?\s?S\.?\s?R\b|REPOUSO|DESCANSO/.test(desc),
       he=folga||/EXTRA|\bH\.?\s?E\b|\bHR?S?\.?\s?EXT/.test(desc),no=/NOTURN|\bAD\.?\s?NOT/.test(desc);
-    if(!dsr&&!he&&!no)return;
+    const comp=/COMPENSAD/.test(desc);if(!dsr&&!he&&!no&&!comp)return;
     // percentual sem o sinal: "50,00 22:55 453,12"
     if(!pm&&ns.length>2&&/^\d{2,3}[.,]00$/.test(ns[0])&&valor(ns[0])>=20&&valor(ns[0])<=200)pn=valor(ns.shift());
-    let tipo=dsr?'dsr':he?'he':'not',v=valor(ns[ns.length-1]),ref=ns.length>1?ns[0]:null,min=null,pct=pm?+pm[1]:pn;
+    let tipo=comp?'comp':dsr?'dsr':he?'he':'not',v=valor(ns[ns.length-1]),ref=ns.length>1?ns[0]:null,min=null,pct=pm?+pm[1]:pn;
     if(ns.length===1&&ns[0].includes(':')){ref=ns[0];v=null}
     if(tipo==='he'){if(pct<20||pct>300){const q=desc.match(/\b(50|55|60|65|70|75|80|90|100|110|120|150|200)\b/);pct=q?+q[1]:0}
       const hs=ref?horas(ref):[];
@@ -60,6 +60,7 @@ function linhasDe(ls,ts,hb,cfg){const linhas=[],visto={};
       if(!pct&&hb&&v&&hs.length){let b=1e9;[cfg.pHe,cfg.pSab,cfg.pDob].forEach(p=>hs.forEach(h=>{const e=Math.abs(v/(h/60*hb*(1+p/100))-1);if(e<b){b=e;pct=p}}))}
       if(!pct)pct=/DOMINGO|FERIADO|FOLGA/.test(desc)?cfg.pDob:cfg.pHe;
       min=escolhe(hs,v,hb*(1+pct/100));tipo='he'+pct}
+    else if(tipo==='comp')min=ref?escolhe(horas(ref),v,hb):null;
     else if(tipo==='not')min=escolhe(ref?horas(ref):[],v,hb*(pct>=10&&pct<=60?pct:cfg.pNot)/100);
     // segunda via embaixo da primeira: a mesma linha não conta duas vezes
     const ch=tipo+'|'+ref+'|'+v;if(visto[ch])return;visto[ch]=1;

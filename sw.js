@@ -1,6 +1,6 @@
 // Guarda o app no aparelho para abrir na hora, mesmo sem internet (a bordo).
 // Abre sempre pelo que está guardado e atualiza em segundo plano.
-const C='ponto-v26';
+const C='ponto-v27';
 const LIB='leitorponto-1';
 const FILES=['./','index.html','manifest.json','icon.png?v=3','icon-192.png','icon-512.png','jspdf.umd.min.js','leitor/leitor.js',
   'fonts/barlow-latin-400-normal.woff2','fonts/barlow-latin-500-normal.woff2','fonts/barlow-latin-600-normal.woff2','fonts/barlow-latin-700-normal.woff2',
