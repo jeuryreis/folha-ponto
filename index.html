@@ -372,9 +372,9 @@ dialog::backdrop{background:rgba(6,18,24,.55)}
         <div><label for="pHe">Dia útil (%)</label><input id="pHe" inputmode="numeric"></div>
         <div><label for="pSab">Sábado (%)</label><input id="pSab" inputmode="numeric"></div>
         <div><label for="pDob">Folga e feriado (%)</label><input id="pDob" inputmode="numeric"></div>
-        <div><label for="pNot">Adicional noturno (%)</label><input id="pNot" inputmode="numeric"></div>
+        <div><label for="pNot">Adicional da extra noturna (%)</label><input id="pNot" inputmode="numeric"></div>
       </div>
-      <div class="hint">Mínimos da CLT: 50% em dia útil e sábado, 100% em folga e feriado, 20% das 22h às 5h (hora noturna de 52min30). Se a convenção do sindicato pagar mais, altere aqui.</div>
+      <div class="hint">Mínimos da CLT: 50% em dia útil e sábado, 100% em folga e feriado, 20% das 22h às 5h (hora noturna de 52min30). Os demonstrativos da empresa em 2026 pagam 35% na hora extra noturna.</div>
       <button class="btn" type="submit">Salvar dados</button>
     </form>
   </details>
@@ -458,8 +458,10 @@ const toMin=s=>{if(!s)return null;const m=String(s).trim().match(/^(-?)(\d{1,3})
 const fmt=v=>{const s=v<0?'-':'';v=Math.abs(Math.round(v));return s+Math.floor(v/60)+':'+pad(v%60)};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const DEF={nome:'',cpf:'',ctps:'',cargo:'Chefe de Convés',emp:'Alcacena',cnpj:'39.341.127/0001-00',jornada:'08:00',folga:2,horarios:true,modo:'extra',salario:'',divisor:220,pHe:50,pSab:50,pDob:100,pNoturno:20,regra2:false,folga2:-1,regra2Ini:'',fab:false,fabIni:''};
+const DEF={nome:'',cpf:'',ctps:'',cargo:'Chefe de Convés',emp:'Alcacena',cnpj:'39.341.127/0001-00',jornada:'08:00',folga:2,horarios:true,modo:'extra',salario:'',divisor:220,pHe:50,pSab:50,pDob:100,pNoturno:35,vr:1,regra2:false,folga2:-1,regra2Ini:'',fab:false,fabIni:''};
 let perfil=Object.assign({},DEF);
+// perfil salvo antes da conferência com os demonstrativos: a empresa paga a hora extra noturna com adicional de 35%, e o app usava 20%
+function migrar(p){if(!p.vr){if(+String(p.pNoturno==null?20:p.pNoturno).replace(',','.')===20&&/alcacena/i.test(p.emp==null?DEF.emp:p.emp))p.pNoturno=DEF.pNoturno;p.vr=1}return p}
 const meses={};           // 'YYYY-MM' -> {dias:{'D':{p:[],he,co,ju,f}}}
 
 const now0=new Date();let vy=now0.getFullYear(),vm=now0.getMonth();
@@ -474,15 +476,18 @@ function regra2Em(dt){if(!perfil.regra2)return false;if(!perfil.regra2Ini)return
 function folgaPadrao(y,m,d){const dt=new Date(y,m,d),w=dt.getDay();if(+perfil.folga===w)return true;return regra2Em(dt)&&+perfil.folga2>=0&&+perfil.folga2===w}
 function isFolga(y,m,d,o){if(o&&o.f!=null)return !!o.f;return folgaPadrao(y,m,d)}
 function pascoa(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
-const FIXOS=['1-1','4-21','5-1','9-7','10-12','11-2','11-15','11-20','12-25'];
-function ferNac(y,m,d){if(FIXOS.includes((m+1)+'-'+d))return true;const p=pascoa(y);p.setDate(p.getDate()-2);return p.getMonth()===m&&p.getDate()===d}
+const FIXOS=['1-1','4-21','5-1','7-9','9-7','10-12','11-2','11-15','11-20','12-25'];
+// feriados que entram no RSR da empresa: nacionais, 9 de julho (SP), Sexta-feira Santa e Corpus Christi
+function ferNac(y,m,d){if(FIXOS.includes((m+1)+'-'+d))return true;return [-2,60].some(n=>{const p=pascoa(y);p.setDate(p.getDate()+n);return p.getMonth()===m&&p.getDate()===d})}
 function isFer(y,m,d,o){if(o&&o.fe!=null)return !!o.fe;return ferNac(y,m,d)}
 const num=(v,def)=>{const n=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(n)?n:def};
 function money(v){let s=String(v||'').trim().replace(/[R$\s]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(!/\.\d{1,2}$/.test(s))s=s.replace(/\./g,'');const n=parseFloat(s);return isFinite(n)?n:0}
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 // k = 'AAAA-MM': usa o salário base do demonstrativo daquele mês, se foi lido
 let rasc=null; // demonstrativo aberto na tela, ainda não salvo
-function salMes(k){const d=rasc&&rasc.k===k?rasc:k&&mes(k).dem;return (d&&d.sal)||money(perfil.salario)}
+function salMes(k){const d=rasc&&rasc.k===k?rasc:k&&mes(k).dem;return (d&&d.sal)||money(perfil.salario)||salLido(k)}
+// sem salário nos Ajustes: o do demonstrativo salvo mais recente até aquele mês
+function salLido(k){const ks=chavesMeses().filter(x=>mes(x).dem&&mes(x).dem.sal),a=ks.filter(x=>!k||x<=k).pop()||ks[0];return a?mes(a).dem.sal:0}
 function horaBase(k){const s=salMes(k),dv=num(perfil.divisor,220)||220;return s?s/dv:0}
 // separa minutos diurnos e noturnos (22h–5h; se cobriu a noite inteira, o que passa das 5h continua noturno)
 function calc(y,m,d,o){const r={D:0,N:0,pct:0,val:0,vn:0};if(toMin(o.co))return r;
@@ -490,7 +495,7 @@ function calc(y,m,d,o){const r={D:0,N:0,pct:0,val:0,vn:0};if(toMin(o.co))return 
   r.pct=dob?num(perfil.pDob,100):sab?num(perfil.pSab,50):num(perfil.pHe,50);
   for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;
     let full=false;for(let t=a;t<b;t++){const h=t%1440,noite=h>=1320||h<300;if(h===1320&&t+420<=b)full=true;if(noite||(full&&h>=300&&h<1320&&t>=1440))r.N++;else r.D++}}
-  const hb=horaBase(mkey(y,m)),f=1+r.pct/100;const pn=num(perfil.pNoturno,20)/100;r.vn=r.N/52.5*hb*(f+pn);r.vd=r.D/60*hb*f;r.val=r.vd+r.vn;return r}
+  const hb=horaBase(mkey(y,m)),f=1+r.pct/100;const pn=num(perfil.pNoturno,35)/100;r.vn=r.N/52.5*hb*(f+pn);r.vd=r.D/60*hb*f;r.val=r.vd+r.vn;return r}
 function worked(o){let t=0;const p=ef(o);for(let i=0;i+1<p.length;i+=2){let a=toMin(p[i]),b=toMin(p[i+1]);if(a==null||b==null)continue;if(b<a)b+=1440;t+=b-a}return t}
 function heOf(y,m,d,o){return toMin(o.co)?0:worked(o)}
 
@@ -601,24 +606,38 @@ function renderTop(){
   renderAvisos();
   $('who').innerHTML=(perfil.nome?'<b>'+esc(perfil.nome)+'</b>':'')+esc([perfil.cargo,perfil.emp].filter(Boolean).join(', '));
 }
-// tudo o que o mês soma, por tipo: 'he50' = 50% diurna, 'hn50' = 50% noturna (já com o adicional), 'he100' = folga e feriado, de dia ou de noite.
-// DSR = total das extras × dias de descanso ÷ dias úteis. Descanso = folga fixa da semana + feriados que não caem nela
+// tudo o que o mês soma, por tipo: 'he50' = 50% diurna, 'hn50' = 50% noturna (já com o adicional), 'he100' e 'hn100' = folga e feriado.
+// DSR = extras de dia útil × dias de descanso ÷ dias úteis, um valor para as diurnas e outro para as noturnas. As de folga e feriado não geram DSR. Descanso = folga fixa da semana + feriados que não caem nela
 const cent=v=>Math.round(v*100+1e-6)/100;
+// valor de um total de horas como na folha de pagamento: horas em decimal com 2 casas (6:10 = 6,17); a noturna vale 60/52,5 e soma o adicional
+function valHoras(k,min,hb){const h=cent(min/60),f=1+k.slice(2)/100;return cent(k[1]==='n'?h*60/52.5*hb*(f+num(perfil.pNoturno,35)/100):h*hb*f)}
+const geraDsr=k=>/^h[en]/.test(k)&&+k.slice(2)!==num(perfil.pDob,100);
 function totalMes(y,mo){const ds=mes(mkey(y,mo)).dias,n=new Date(y,mo+1,0).getDate(),pD=num(perfil.pDob,100),fd=+perfil.folga>=0?+perfil.folga:0,t={sh:0,sc:0,jaFora:0,grp:{},rest:0,n:n,sf:semFolga(y,mo)};
-  const soma=(k,min,val)=>{if(!min)return;const g=t.grp[k]||(t.grp[k]={min:0,val:0});g.min+=min;g.val+=val};
+  const hb=horaBase(mkey(y,mo)),soma=(k,min)=>{if(min)(t.grp[k]||(t.grp[k]={min:0,val:0})).min+=min};
   for(let d=1;d<=n;d++){const o=ds[d]||{p:[]},he=heOf(y,mo,d,o),co=toMin(o.co)||0;t.sh+=he;t.sc+=co;
     // dia compensado com marcação: essas horas extras já ficaram fora da soma, não são descontadas de novo
     if(co>0&&o.p&&o.p.length)t.jaFora+=Math.min(co,worked({p:o.p}));
     if(new Date(y,mo,d).getDay()===fd||isFer(y,mo,d,ds[d]))t.rest++;
-    if(he){const c=calc(y,mo,d,o);if(c.pct===pD)soma('he'+c.pct,c.D+c.N,c.val);else{soma('he'+c.pct,c.D,c.vd);soma('hn'+c.pct,c.N,c.vn)}}}
-  let ex=0;Object.values(t.grp).forEach(g=>{g.val=cent(g.val);ex+=g.val});
-  t.ftm=sfTot(t.sf)*jornadaMin();t.ftv=cent(t.ftm/60*horaBase(mkey(y,mo))*(1+pD/100));
-  t.extras=ex+t.ftv;t.dsr=dsrDe(t,t.extras);t.total=cent(t.extras+t.dsr);return t}
+    if(he){const c=calc(y,mo,d,o);soma('he'+c.pct,c.D);soma('hn'+c.pct,c.N)}}
+  let ex=0;t.dsr=0;Object.keys(t.grp).forEach(k=>{const g=t.grp[k];g.val=valHoras(k,g.min,hb);ex+=g.val;if(geraDsr(k))t.dsr+=dsrDe(t,g.val)});
+  t.ftm=sfTot(t.sf)*jornadaMin();t.ftv=valHoras('he'+pD,t.ftm,hb);
+  t.extras=ex+t.ftv;t.total=cent(t.extras+t.dsr);return t}
 const dsrDe=(t,v)=>cent(v*t.rest/(t.n-t.rest));
+// INSS e Imposto de Renda do mês: [até, alíquota, parcela a deduzir]. Ano sem tabela usa a última publicada; antes de 2026 não calcula
+const TABELAS={2026:{inss:[[1621,.075,0],[2902.84,.09,24.32],[4354.27,.12,111.4],[8475.55,.14,198.49]],
+  ir:[[2428.8,0,0],[2826.65,.075,182.16],[3751.05,.15,394.16],[4664.68,.225,675.49],[Infinity,.275,908.73]],simples:607.2,
+  // redução da Lei 15.270/2025: zera até 5.000 e diminui até 7.350
+  red:s=>s<=5000?312.89:s<=7350?978.62-.133145*s:0}};
+function anoTab(k){const a=Object.keys(TABELAS).filter(x=>+x<=+k.slice(0,4));return a[a.length-1]||null}
+const faixa=(t,v)=>{const f=t.find(x=>v<=x[0])||t[t.length-1];return Math.max(0,v*f[1]-f[2])};
+function descontos(s,T){const teto=T.inss[T.inss.length-1][0],inss=cent(faixa(T.inss,Math.min(s,teto)));
+  return {inss:inss,ir:cent(Math.max(0,faixa(T.ir,Math.max(0,s-Math.max(inss,T.simples)))-Math.max(0,T.red(s))))}}
+// quanto as horas extras aumentam o INSS e o IR do mês, e o que sobra delas na mão
+function liquidoDe(k,v){const a=anoTab(k),s=salMes(k);if(!a||!s)return null;const x=descontos(s,TABELAS[a]),z=descontos(s+v,TABELAS[a]),i=cent(z.inss-x.inss),r=cent(z.ir-x.ir);return {inss:i,ir:r,liq:cent(v-i-r),ano:a}}
 const ordTipo=k=>k==='not'?1e3:k==='comp'?5e3:k==='dsr'?1e4:+k.slice(2)+(k[1]==='n'?.5:0);
 // diferença entre o pago e o calculado; até 1 real é arredondamento
 function difPago(pago,total){const d=pago-total;return Math.abs(d)<1.005?{c:'certo',t:'Confere'}:d<0?{c:'falta',t:'Faltam '+B(-d)}:{c:'',t:B(d)+' a mais'}}
-const pagoMes=k=>{const v=mes(k).pago;return typeof v==='number'&&isFinite(v)?v:null};
+const pagoMes=k=>{const v=mes(k).dem?cent(somaPaga(linhasDem(k))):mes(k).pago;return typeof v==='number'&&isFinite(v)?v:null};
 function renderMonth(){
   document.querySelectorAll('.mtitle').forEach(e=>e.textContent=MESES[vm][0].toUpperCase()+MESES[vm].slice(1)+' '+vy);
   {const t=new Date(),eh=t.getFullYear()===vy&&t.getMonth()===vm;document.querySelectorAll('.hoje').forEach(b=>b.hidden=eh)}
@@ -651,13 +670,17 @@ function renderMonth(){
   if(!hb){v.innerHTML='<small>Valor das horas extras</small><div>Informe o salário bruto para calcular o valor.</div>'+(sf.length?'<div class="nota">'+sfTxt(sfTot(sf))+' neste mês, pagas a '+pD+'%.</div>':'')+'<button class="btn" id="goSal">Informar salário</button>';
     $('goSal').onclick=()=>irDados('fSal');return}
   const rows=Object.keys(grp).sort((a,b)=>ordTipo(a)-ordTipo(b)).map(k=>'<li><span>Horas extras '+nomeTipo(k)+'<small>'+fmt(grp[k].min)+'</small></span><span>'+B(grp[k].val)+'</span></li>').join('');
-  const pago=pagoMes(mkey(vy,vm)),liq=sc?comparar(vy,vm,linhasDem(mkey(vy,vm))).total:total,dif=pago==null?null:difPago(pago,liq);
-  v.innerHTML='<div class="vhead"><small>Valor bruto das horas extras</small><button type="button" class="eye" id="eye" aria-pressed="'+ocultar+'" aria-label="'+(ocultar?'Mostrar valores':'Esconder valores')+'">'+(ocultar?OLHO_X:OLHO)+'</button></div><div class="big'+(ocultar?' off':'')+'">'+B(total)+'</div><div class="nota">Inclui DSR'+(sf.length?' e folga trabalhada':'')+'. Antes de INSS e IR.</div>'+(sc?'<div class="liq"><span>Líquido, sem '+fmt(sc)+' compensadas</span><b>'+B(liq)+'</b></div>':'')+
+  const pago=pagoMes(mkey(vy,vm)),liq=sc?comparar(vy,vm,linhasDem(mkey(vy,vm))).total:total,dif=pago==null?null:difPago(pago,liq),R=liquidoDe(mkey(vy,vm),liq),temV=liq>0,temSab=num(perfil.pSab,50)!==pD;
+  v.innerHTML='<div class="vhead"><small>'+(R?'A receber pelas horas extras':'Valor bruto das horas extras')+'</small><button type="button" class="eye" id="eye" aria-pressed="'+ocultar+'" aria-label="'+(ocultar?'Mostrar valores':'Esconder valores')+'">'+(ocultar?OLHO_X:OLHO)+'</button></div><div class="big'+(ocultar?' off':'')+'">'+B(R?R.liq:liq)+'</div><div class="nota">'+(R?'Já sem INSS e IR.':'Antes de INSS e IR.')+' Inclui DSR'+(sf.length?' e folga trabalhada':'')+(sc?', sem as '+fmt(sc)+' compensadas':'')+'.</div>'+
+    (R&&temV?'<div class="liq"><span>Valor bruto</span><b>'+B(liq)+'</b></div><div class="liq"><span>INSS e Imposto de Renda</span><b>−'+B(R.inss+R.ir)+'</b></div>':'')+
     '<details class="det"'+(valAberto?' open':'')+'><summary>Ver cálculo</summary><ul>'+(rows||(sf.length?'':'<li><span>Nenhuma hora extra ainda</span><span></span></li>'))+
     (sf.length?'<li><span>Folga trabalhada a '+pD+'%<small>'+sfTot(sf)+(sfTot(sf)>1?' dias, ':' dia, ')+fmt(ftm)+'</small></span><span>'+B(ftv)+'</span></li>':'')+
-    (extras?'<li><span>Reflexo no DSR<small>'+rest+' dias de descanso ÷ '+(n-rest)+' dias úteis</small></span><span>'+B(dsr)+'</span></li>':'')+
+    (dsr?'<li><span>DSR (RSR)<small>'+rest+' dias de descanso ÷ '+(n-rest)+' dias úteis'+(temSab&&(grp['he'+pD]||grp['hn'+pD]||ftm)?', só sobre as de dia útil':'')+'</small></span><span>'+B(dsr)+'</span></li>':'')+
+    (sc&&total-liq>=.01?'<li><span>Compensadas<small>'+fmt(sc)+'</small></span><span>−'+B(total-liq)+'</span></li>':'')+
+    (R&&temV?'<li><span>INSS sobre as extras'+(R.inss?'':'<small>O salário já chega ao teto</small>')+'</span><span>−'+B(R.inss)+'</span></li><li><span>Imposto de Renda sobre as extras</span><span>−'+B(R.ir)+'</span></li>':'')+
     '<li><span>Valor da hora normal<small>Salário ÷ '+(num(perfil.divisor,220)||220)+((m.dem&&m.dem.sal)?', salário do demonstrativo':'')+'</small></span><span>'+B(hb)+'</span></li></ul>'+
-    (sc?'<div class="hint">No valor líquido, as horas compensadas são descontadas primeiro das horas de menor percentual ou, se houver demonstrativo, como a empresa descontou.</div>':'')+'</details>'+
+    (sc?'<div class="hint">As horas compensadas são descontadas primeiro das horas de menor percentual ou, se houver demonstrativo, como a empresa descontou.</div>':'')+
+    (R?'<div class="hint">INSS e IR pela tabela de '+R.ano+(R.ano!==String(vy)?'. A de '+vy+' ainda não está no app, o valor pode mudar um pouco':'')+'. Férias, gratificação ou 13º no mesmo mês mudam o desconto.</div>':'')+'</details>'+
     '<button type="button" class="hol" id="holBt">'+linhaDem(vy,vm,pago,dif)+'</button>';
   $('holBt').onclick=()=>abrirHol(vy,vm);
   $('eye').onclick=()=>{ocultar=!ocultar;lsSet('ocultar',ocultar);renderMonth();$('eye').focus()};
@@ -707,29 +730,35 @@ $('tabs').onkeydown=e=>{const d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
 pages.addEventListener('scroll',()=>{const i=Math.round(pages.scrollLeft/pages.clientWidth);if(i!==atual)marcarAba(i)},{passive:true});
 addEventListener('resize',()=>{pages.scrollLeft=atual*pages.clientWidth});
 $('form').onsubmit=e=>{e.preventDefault();
-  Object.assign(perfil,{nome:$('fNome').value.trim(),cpf:$('fCpf').value.trim(),ctps:$('fCtps').value.trim(),cargo:$('fCargo').value.trim(),emp:$('fEmp').value.trim(),cnpj:$('fCnpj').value.trim(),folga:+$('fFolga').value,jornada:toMin($('fJor').value)>0?fmt(toMin($('fJor').value)):'8:00',salario:$('fSal').value.trim(),divisor:num($('fDiv').value,220)||220,pHe:num($('pHe').value,50),pSab:num($('pSab').value,50),pDob:num($('pDob').value,100),pNoturno:num($('pNot').value,20)});
+  Object.assign(perfil,{nome:$('fNome').value.trim(),cpf:$('fCpf').value.trim(),ctps:$('fCtps').value.trim(),cargo:$('fCargo').value.trim(),emp:$('fEmp').value.trim(),cnpj:$('fCnpj').value.trim(),folga:+$('fFolga').value,jornada:toMin($('fJor').value)>0?fmt(toMin($('fJor').value)):'8:00',salario:$('fSal').value.trim(),divisor:num($('fDiv').value,220)||220,pHe:num($('pHe').value,50),pSab:num($('pSab').value,50),pDob:num($('pDob').value,100),pNoturno:num($('pNot').value,35)});
   savePerfil();renderAll();renderForm();$('dados').open=false;toast('Dados salvos')};
 
 // demonstrativo de pagamento: o que foi lido fica no mês (dem) e a soma em reais também (pago); entram no backup
 const mostrar=d=>{try{d.showModal()}catch(e){d.setAttribute('open','')}d.scrollTop=0};
 const real=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const nomeTipo=t=>t==='comp'?'Compensadas':t==='not'?'Adicional noturno':t==='dsr'?'DSR':t.slice(2)+'%'+(t[1]==='n'?' noturna':+t.slice(2)===num(perfil.pDob,100)?'':' diurna');
+const nomeTipo=t=>t==='comp'?'Compensadas':t==='not'?'Adicional noturno':t==='dsr'?'DSR':t.slice(2)+'%'+(t[1]==='n'?' noturna':' diurna');
 // tipo de uma linha do demonstrativo, sem ligar para maiúsculas e acentos. A ordem importa:
 // RSR vem antes de tudo e as noturnas vêm antes das de 100%
 function tipoLinha(d){const s=String(d||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/^[^A-Z]+/,'').replace(/\s+/g,' '),p=s.match(/(\d{2,3})(?:[.,]\d{1,2})?\s*%/);
-  if(/^R\.?\s?S\.?\s?R\b/.test(s))return 'dsr';
+  if(/^R\.?\s?S\.?\s?R\b/.test(s))return /ADIC\w*\.? NOT/.test(s)?'not':'dsr'; // RSR do adicional noturno anda junto com ele
   if(/COMPENSAD|\bD\.?\s?S\.?\s?R\b|REFLEXO|REPOUSO|DESCANSO/.test(s))return null; // outros modelos: o leitor decide
-  if(/HORAS? EXTRAS? NOTURNA/.test(s))return 'hn'+num(perfil.pHe,50);
+  if(/HORAS? EXTRAS? NOTURNA/.test(s))return 'hn'+(/\bDOM|\bFER/.test(s)?num(perfil.pDob,100):num(perfil.pHe,50));
   if(/HORAS? EXTRAS?.*(\bDOM|\bFER)/.test(s)||(/HORAS? EXTRAS?/.test(s)&&p&&+p[1]===num(perfil.pDob,100)))return 'he'+num(perfil.pDob,100);
   if(/HORAS? EXTRAS?/.test(s))return 'he'+(p&&+p[1]>=20&&+p[1]<=300?+p[1]:num(perfil.pHe,50));
   return null}
-// linhas do demonstrativo salvo. Os salvos antes desta regra (sem v:2) são reinterpretados só para mostrar; o que está guardado não muda
-function linhasDem(k){const dm=mes(k).dem;if(!dm)return [];if(dm.v===2)return dm.linhas;const hb=horaBase(k),pn=num(perfil.pNoturno,20)/100;
+// linhas do demonstrativo salvo. Os salvos antes desta regra (sem v:3) são reinterpretados só para mostrar; o que está guardado não muda
+function linhasDem(k){const dm=mes(k).dem;if(!dm)return [];if(dm.v===3)return dm.linhas;
+  // salvos com v:2: a noturna de domingo e feriado estava junto da de 50%, e o RSR do adicional noturno junto do das extras
+  if(dm.v===2)return dm.linhas.map(l=>{const t=tipoLinha(l.d);return (t==='not'&&l.t==='dsr')||(t&&t==='hn'+num(perfil.pDob,100)&&l.t==='hn'+num(perfil.pHe,50))?Object.assign({},l,{t:t}):l});
+  const hb=horaBase(k),pn=num(perfil.pNoturno,35)/100;
   return dm.linhas.map(l=>{const n=Object.assign({},l),t=l.t==='x'?null:tipoLinha(l.d);if(t)n.t=t;
     // 6,17 tinha virado 6:17: volta para decimal quando o valor pago mostra que era decimal
     if(/^h[en]/.test(n.t)&&l.min&&l.v&&hb){const f=1+n.t.slice(2)/100,e=n.t[1]==='n'?l.v/(hb*(f+pn))*52.5:l.v/(hb*f)*60,a=Math.round((Math.floor(l.min/60)+l.min%60/100)*60);if(Math.abs(a-e)<=2&&Math.abs(l.min-e)>2)n.min=a}
     return n})}
-const somaPaga=ls=>ls.reduce((a,l)=>a+(l.t!=='x'&&l.v?(l.t==='comp'?-l.v:l.v):0),0);
+// o adicional noturno só conta como hora extra quando a empresa paga as noturnas assim: há hora extra e nenhuma linha de noturna.
+// Fora isso ele é da jornada normal, que o app não marca
+const notConta=ls=>ls.some(l=>/^he/.test(l.t))&&!ls.some(l=>/^hn/.test(l.t));
+const somaPaga=ls=>ls.reduce((a,l)=>a+(l.t!=='x'&&(l.t!=='not'||notConta(ls))&&l.v?(l.t==='comp'?-l.v:l.v):0),0);
 // compara tipo por tipo. a = app, d = demonstrativo (min em minutos, val em reais).
 // A empresa paga sem as horas compensadas: elas saem das horas extras antes de comparar.
 // Se o demonstrativo traz uma linha de horas compensadas, o desconto é comparado nela
@@ -739,7 +768,7 @@ function comparar(y,m,ls){const t=totalMes(y,m),T={},de=k=>T[k]||(T[k]={k:k,a:{m
   de('dsr');
   ls.forEach(l=>{if(l.t==='x')return;const x=de(l.t);x.d.n++;if(l.min!=null)x.d.min=(x.d.min||0)+l.min;x.d.val+=l.v||0});
   // empresa que paga só um "adicional noturno" à parte: as noturnas dela estão junto das diurnas
-  if(T.not&&!Object.values(T).some(x=>x.k[1]==='n'&&x.d.n))Object.keys(T).filter(k=>/^hn/.test(k)).forEach(k=>{const x=de('he'+k.slice(2));x.a.min+=T[k].a.min;x.a.val+=T[k].a.val;x.junto=true;delete T[k]});
+  if(T.not&&notConta(ls))Object.keys(T).filter(k=>/^hn/.test(k)).forEach(k=>{const x=de('he'+k.slice(2));x.a.min+=T[k].a.min;x.a.val+=T[k].a.val;x.junto=true;delete T[k]});
   const dc=T.comp;delete T.comp;
   let r=Object.values(T).sort((p,q)=>ordTipo(p.k)-ordTipo(q.k));const hes=r.filter(eH),soma=f=>hes.reduce((s,x)=>s+f(x),0),sem=hes.some(x=>x.d.n&&x.d.min==null)||(dc&&dc.d.min==null);
   const a=soma(x=>x.a.min),d=soma(x=>x.d.min||0)-(dc?dc.d.min||0:0),desc=Math.max(0,t.sc-t.jaFora);
@@ -747,8 +776,8 @@ function comparar(y,m,ls){const t=totalMes(y,m),T={},de=k=>T[k]||(T[k]={k:k,a:{m
   let resto=desc;const tira=(x,n)=>{n=Math.min(resto,Math.max(0,n),x.a.min-x.corte);x.corte+=n;resto-=n};
   if(!dc&&!sem&&hes.some(x=>x.d.min))hes.forEach(x=>tira(x,x.a.min-(x.d.min||0)));
   hes.forEach(x=>tira(x,x.a.min));
-  let cv=0,ex=0;hes.forEach(x=>{const v=x.a.min?cent(x.a.val*x.corte/x.a.min):0;cv+=v;ex+=x.a.val-v;if(!dc){x.a.min-=x.corte;x.a.val=cent(x.a.val-v)}});
-  const dsr=dsrDe(t,ex);r.forEach(x=>{if(x.k==='dsr')x.a.val=dsr});
+  const hb=horaBase(mkey(y,m));let cv=0,ex=0,dsr=0;hes.forEach(x=>{const v=!x.corte?0:x.junto?cent(x.a.val*x.corte/x.a.min):cent(x.a.val-valHoras(x.k,x.a.min-x.corte,hb));cv+=v;ex+=x.a.val-v;if(geraDsr(x.k))dsr+=dsrDe(t,x.a.val-v);if(!dc){x.a.min-=x.corte;x.a.val=cent(x.a.val-v)}});
+  dsr=cent(dsr);r.forEach(x=>{if(x.k==='dsr')x.a.val=dsr});
   if(dc){dc.a={min:desc-resto,val:cv};r=r.concat(dc).sort((p,q)=>ordTipo(p.k)-ordTipo(q.k))}
   r.forEach(x=>{x.dif=x.k==='dsr'||x.k==='not'||(x.d.n&&x.d.min==null)?null:(x.d.min||0)-x.a.min;if(x.dif!=null&&Math.abs(x.dif)<=2)x.dif=0});
   const liq=a-(desc-resto);
@@ -782,10 +811,17 @@ function mostrarRes(){const c=comparar(rasc.y,rasc.m,rasc.linhas),h=difHoras(c.d
   if(rasc.comp&&rasc.comp!==rasc.k)o.push('Este demonstrativo é de '+MESES[+rasc.comp.slice(5)-1]+' de '+rasc.comp.slice(0,4)+'.');
   if(ft)o.push('Nas suas horas a '+num(perfil.pDob,100)+'% entram '+sfTxt(ft.ft)+' ('+fmt(ft.ft*jornadaMin())+').');
   if(rasc.sal&&Math.abs(rasc.sal-ps)>=.01)o.push('O salário base lido é '+B(rasc.sal)+(ps?' e o dos Ajustes é '+B(ps):'')+'. Neste mês vale o do demonstrativo.');
+  o.push(...obsRsr(rasc.linhas,rasc.comp||rasc.k));
   if(pp.length)o.push('O demonstrativo paga '+pp.map(x=>x.k.slice(2)+'%').join(' e ')+', e esse percentual não está nos Ajustes.');
   $('hObs').textContent=o.join(' ');$('hObs').hidden=!o.length}
+// confere o RSR pelas próprias linhas do demonstrativo: se faltou, se veio repetido ou se o valor não fecha
+function obsRsr(ls,k){const S=d=>String(d||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(),rs=ls.filter(l=>l.t==='dsr'&&l.v&&/RSR\W+HORAS? EXTRA/.test(S(l.d)));if(!rs.length)return [];
+  const t=totalMes(+k.slice(0,4),+k.slice(5)-1),o=[];
+  [['e','diurnas'],['n','noturnas']].forEach(([c,nome])=>{const b=ls.filter(l=>l.v&&l.t[1]===c&&geraDsr(l.t)).reduce((a,l)=>a+l.v,0),r=rs.filter(l=>/NOTURN/.test(S(l.d))===(c==='n')),v=r.reduce((a,l)=>a+l.v,0),e=dsrDe(t,b);if(!b||Math.abs(v-e)<1)return;
+    o.push(!r.length?'O demonstrativo não traz o RSR das horas extras '+nome+'. Pelo cálculo, seriam '+B(e)+'.':'O RSR das horas extras '+nome+(r.length>1?' aparece '+r.length+' vezes e soma '+B(cent(v)):' foi pago com '+B(v))+'. Pelo cálculo, seriam '+B(e)+'.')});
+  return o}
 function diasComp(y,m){const ds=mes(mkey(y,m)).dias,l=Object.keys(ds).map(Number).sort((a,b)=>a-b).filter(d=>toMin(ds[d].co)>0).map(d=>'dia '+d+' ('+fmt(toMin(ds[d].co))+')');return l.length?l.join(', ').replace(/^d/,'D'):''}
-function tiposDem(){const d=num(perfil.pDob,100),p=new Set(['he'+d]);[num(perfil.pHe,50),num(perfil.pSab,50)].forEach(x=>{if(x!==d)p.add('he'+x).add('hn'+x)});rasc.linhas.forEach(l=>{if(/^h[en]/.test(l.t))p.add(l.t)});return [...p].sort((a,b)=>ordTipo(a)-ordTipo(b)).concat('not','dsr','comp','x')}
+function tiposDem(){const d=num(perfil.pDob,100),p=new Set(['he'+d,'hn'+d]);[num(perfil.pHe,50),num(perfil.pSab,50)].forEach(x=>{if(x!==d)p.add('he'+x).add('hn'+x)});rasc.linhas.forEach(l=>{if(/^h[en]/.test(l.t))p.add(l.t)});return [...p].sort((a,b)=>ordTipo(a)-ordTipo(b)).concat('not','dsr','comp','x')}
 function montarLinhas(){$('hSal').value=rasc.sal?real(rasc.sal):'';const box=$('hLinhas');box.textContent='';
   rasc.linhas.forEach((l,i)=>{const e=document.createElement('div');e.className='lin';
     e.innerHTML='<b></b><div class="c3"><select aria-label="Tipo">'+tiposDem().map(t=>'<option value="'+t+'">'+(t==='x'?'Não contar':nomeTipo(t))+'</option>').join('')+'</select><input aria-label="Horas" placeholder="Horas" autocomplete="off"><input aria-label="Valor" placeholder="Valor" inputmode="decimal" autocomplete="off"></div>';
@@ -799,9 +835,9 @@ async function lerDemonstrativo(f){const eu=++hTarefa,prog=(t,p)=>{if(eu!==hTare
   const volta=m=>{if(eu!==hTarefa)return;$('hErro').textContent=m;$('hErro').hidden=false;etapa('pede')};
   prog('Abrindo o arquivo',null);etapa('lendo');
   try{if(!window.Leitor)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='leitor/leitor.js';s.onload=ok;s.onerror=()=>{s.remove();no({code:'rede'})};document.head.appendChild(s)});
-    const r=await window.Leitor.ler(f,{sal:money(perfil.salario),div:num(perfil.divisor,220)||220,pHe:num(perfil.pHe,50),pSab:num(perfil.pSab,50),pDob:num(perfil.pDob,100),pNot:num(perfil.pNoturno,20),tipo:tipoLinha},prog);
+    const r=await window.Leitor.ler(f,{sal:money(perfil.salario),div:num(perfil.divisor,220)||220,pHe:num(perfil.pHe,50),pSab:num(perfil.pSab,50),pDob:num(perfil.pDob,100),pNot:num(perfil.pNoturno,35),tipo:tipoLinha},prog);
     if(eu!==hTarefa)return;
-    if(!r.linhas.length){volta('Não encontrei linhas de hora extra nesse arquivo. Tente o PDF original ou uma foto mais próxima e de frente.');return}
+    if(!r.linhas.length&&!(r.sal&&r.comp)){volta('Não encontrei linhas de hora extra nesse arquivo. Tente o PDF original ou uma foto mais próxima e de frente.');return}
     rasc.sal=r.sal;rasc.comp=r.comp;rasc.linhas=r.linhas;montarLinhas();mostrarRes();$('hDet').open=false;etapa('res');$('hol').scrollTop=0}
   catch(e){const c=e&&e.code;volta(c==='rede'?'Não foi possível carregar o leitor. Na primeira vez é preciso internet.':c==='senha'?'Esse PDF tem senha. Abra o PDF, tire um print e envie a imagem.':'Não foi possível ler esse arquivo. Tente outro PDF ou foto.')}}
 $('hArq').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f){$('hErro').hidden=true;lerDemonstrativo(f)}};
@@ -810,7 +846,7 @@ const fimHol=()=>{hTarefa++;rasc=null;renderMonth();if($('ano').open)renderAno()
 $('hol').addEventListener('close',fimHol);$('hCancel').onclick=()=>$('hol').close();
 $('hApaga').onclick=()=>{const m=mes(rasc.k);delete m.dem;delete m.pago;saveMes(rasc.k);$('hol').close();toast('Demonstrativo apagado')};
 $('hForm').onsubmit=e=>{e.preventDefault();if($('hRes').hidden)return;const m=mes(rasc.k);
-  m.dem={v:2,sal:rasc.sal,comp:rasc.comp,linhas:rasc.linhas.filter(l=>l.min!=null||l.v!=null)};m.pago=Math.round(somaPaga(rasc.linhas)*100)/100;
+  m.dem={v:3,sal:rasc.sal,comp:rasc.comp,linhas:rasc.linhas.filter(l=>l.min!=null||l.v!=null)};m.pago=Math.round(somaPaga(rasc.linhas)*100)/100;
   saveMes(rasc.k);$('hol').close();toast('Demonstrativo salvo')};
 // resumo do ano
 let ay=vy;
@@ -936,13 +972,13 @@ $('bkLoad').onchange=e=>{const f=e.target.files[0];if(!f)return;lerTexto(f).then
   Object.keys(all.meses).forEach(k=>{const m=all.meses[k];if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(k)||!m||typeof m!=='object')throw 0;if(!m.dias)m.dias={}});
   const c=compararBackup(all);
   perguntar({tit:'Restaurar este backup?',txt:c.txt,itens:c.itens,nao:'Cancelar',sim:'Restaurar',aoSim:()=>{
-    if(all.perfil){perfil=Object.assign({},DEF,all.perfil);savePerfil()}
+    if(all.perfil){perfil=Object.assign({},DEF,migrar(all.perfil));savePerfil()}
     Object.keys(all.meses).forEach(k=>{meses[k]=all.meses[k];saveMes(k)});
     renderForm();renderAll();status();toast('Backup restaurado')}})}).catch(()=>toast('Arquivo de backup inválido'));e.target.value=''};
 
 function loadMes(k){}
 function boot(){
-  const p=lsGet('perfil');if(p)perfil=Object.assign({},DEF,p);
+  const p=lsGet('perfil');if(p){const novo=!p.vr;perfil=Object.assign({},DEF,migrar(p));if(novo)savePerfil()}
   renderForm();{marcarA7();const n=aplicarFab();if(n)setTimeout(()=>toast('Família a bordo: '+n+(n>1?' dias corrigidos':' dia corrigido')),600)}tick();setInterval(tick,5000);renderAll();status();
   $('mpunch').onclick=()=>$('punch').click();
   if('IntersectionObserver' in window)new IntersectionObserver(es=>{const on=!es[0].isIntersecting;$('mini').classList.toggle('on',on);$('mini').setAttribute('aria-hidden',!on);$('mpunch').tabIndex=on?0:-1}).observe($('punch'));

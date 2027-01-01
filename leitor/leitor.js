@@ -32,6 +32,8 @@ function salarios(ls,ts){const achou=[];const num=t=>{const m=t.match(NUM);retur
       for(let q=i+1;q<Math.min(ls.length,i+3);q++){let b=null;ls[q].forEach(p=>{const v=num(p.t),d=Math.abs(p.x+p.w/2-x);if(v>300&&d<larg&&(!b||d<b.d))b={v:v,d:d}});if(b){achou.push(b.v);break}}}}
   for(const t of ts){if(!/^\W*(\d{1,5}\s+)?\W*(SALARIO|DIAS NORMAIS|HORAS NORMAIS|DIAS TRAB|HORAS TRAB|SALARIO MENSAL)/.test(t)||/BASE|FAMILIA|CONTR|13|FERIAS/.test(t))continue;
     const n=t.match(NUM);if(n&&n.length>1&&[30,31,220].includes(Math.round(valor(n[0]))))achou.push(valor(n[n.length-1]))}
+  // "Salário 30 Dias 3.000,00"; com menos dias (férias), acha o salário do mês inteiro
+  for(const t of ts){const m=t.match(/^\W*(?:\d{1,5}\s+)?SALARIO\s+(\d{1,2})\s+DIAS?\b/),n=m&&t.match(NUM);if(n&&+m[1]>0)achou.push(Math.round(valor(n[n.length-1])/Math.min(30,+m[1])*3000)/100)}
   return [...new Set(achou)]}
 
 function interpretar(ls,cfg){
@@ -78,7 +80,8 @@ function valorPerto(ls,i,dep,esp,not){const ok=v=>not?v>=esp*.99&&v<=esp*1.75:Ma
 // quantas vias do demonstrativo há na folha: repete o salário base ou o desconto do INSS
 function vias(ts){const c={};let m=1;ts.forEach(t=>{const k=/\bINSS\b.*\d,\d{2}/.test(t)||/SALARIO.*\d,\d{2}/.test(t)?t.replace(/\s/g,''):null;if(k)m=Math.max(m,c[k]=(c[k]||0)+1)});return m}
 // "020 Horas Extras 15,00 675,00 901 INSS 14,00 951,62" -> um trecho por lançamento: descrição e os números logo depois dela
-function trechos(s){const ps=s.replace(/(\d)\s*([.,])\s+(\d{2})(?!\d)/g,'$1$2$3').replace(/(\d)\s+%/g,'$1%').split(/\s+/),r=[];let a=null;
+// a unidade entre a quantidade e o valor ("40,00 Horas 1.200,00") é descartada
+function trechos(s){const ps=s.replace(/(\d)\s+(?:horas?|hrs?|hs|dias?)\.?\s+(?=(?:R\$\s*)?\d)/gi,'$1 ').replace(/(\d)\s*([.,])\s+(\d{2})(?!\d)/g,'$1$2$3').replace(/(\d)\s+%/g,'$1%').split(/\s+/),r=[];let a=null;
   const ehNum=p=>{const m=p.replace(/^R\$|^[-+]|[-+;|]$/g,'').match(NUM);return m&&m[0].length===p.replace(/^R\$|^[-+]|[-+;|]$/g,'').length?m[0]:null};
   ps.forEach((p,i)=>{const n=ehNum(p);if(n){if(a){a.ns.push(n);a.i=i}return}
     if(a&&a.ns.length){if(!/[A-Za-z\u00c0-\u00fa]{3}/.test(p)&&(i+1>=ps.length||ehNum(ps[i+1])))return;a=null}

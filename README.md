@@ -4,6 +4,7 @@ App de celular para marcar hora extra e gerar a folha de ponto do mês em PDF.
 
 - Abra o endereço do GitHub Pages no Safari do iPhone e use **Compartilhar → Adicionar à Tela de Início**.
 - As marcações ficam guardadas só no aparelho. Faça backup pela aba **Ajustes**.
+- **Valor a receber:** o app mostra quanto as horas extras rendem já sem INSS e Imposto de Renda. A conta segue os demonstrativos da empresa: horas em decimal com 2 casas; noturna = horas × 60/52,5 × hora × (1,50 ou 2,00 + 0,35); RSR = extras de dia útil × (folgas fixas + feriados) ÷ dias úteis, sem RSR nas de folga e feriado. As tabelas de INSS e IR ficam em `TABELAS`, no `index.html`, e precisam ser atualizadas todo ano.
 - **Demonstrativo:** envie o PDF, print ou foto do demonstrativo de pagamento e o app compara as horas extras com as marcações. A leitura é feita no aparelho (pasta `leitor/`), nada é enviado. O **Resumo do ano** junta os meses.
 - Funciona sem internet depois da primeira abertura.
 
